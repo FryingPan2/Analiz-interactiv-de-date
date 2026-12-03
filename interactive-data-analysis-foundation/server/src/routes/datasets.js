@@ -1,0 +1,370 @@
+
+import { Router } from 'express';
+
+import { Dataset, DataRecord } from '../models/index.js';
+import { requireAuth } from '../middleware/auth.js';
+
+import { fn, col } from 'sequelize';
+import { enrichRecord } from '../services/enrichmentService.js';
+
+const router = Router();
+
+// Get all datasets available to the logged-in user.
+router.get('/', requireAuth, async (req, res, next) => {
+  try {
+    const datasets = await Dataset.findAll({
+      attributes: [
+        'id',
+        'name',
+        'description',
+        'source',
+        'recordCount',
+        'status',
+        'createdAt',
+      ],
+      order: [['createdAt', 'DESC']],
+    });
+
+    return res.status(200).json({
+      count: datasets.length,
+      datasets,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+//-import { DataRecord } from '../models/index.js';
+
+
+// router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
+//   try {
+//     const datasetId = Number(req.params.datasetId);
+
+//     if (!Number.isInteger(datasetId) || datasetId <= 0) {
+//       return res.status(400).json({
+//         error: 'Validation Error',
+//         message: 'Dataset ID must be a positive integer.',
+//       });
+//     }
+
+//     const { category, region } = req.query;
+
+//     const where = {
+//       datasetId,
+//     };
+
+//     if (category) {
+//       where.category = category;
+//     }
+
+//     if (region) {
+//       where.region = region;
+//     }
+
+//     const records = await DataRecord.findAll({
+//       where,
+//       attributes: [
+//         'id',
+//         'datasetId',
+//         'timestamp',
+//         'category',
+//         'region',
+//         'value',
+//       ],
+//       order: [['timestamp', 'DESC']],
+//     });
+
+//     return res.status(200).json({
+//       count: records.length,
+//       filters: {
+//         category: category || null,
+//         region: region || null,
+//       },
+//       records,
+//     });
+//   } catch (error) {
+//     next(error);
+//   }
+// });
+
+
+
+ // Get the data required for the Web Worker benchmark.
+router.get('/:datasetId/worker-data', requireAuth, async (req, res, next) => {
+  try {
+    const datasetId = Number(req.params.datasetId);
+
+    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Dataset ID must be a positive integer.',
+      });
+    }
+
+    // Confirm that the requested dataset exists.
+    const dataset = await Dataset.findByPk(datasetId);
+
+    if (!dataset) {
+      return res.status(404).json({
+        error: 'Not Found',
+        message: 'Dataset was not found.',
+      });
+    }
+
+    // Return only the fields needed for the benchmark.
+    const records = await DataRecord.findAll({
+      where: { datasetId },
+      attributes: ['id', 'value'],
+      order: [['id', 'ASC']],
+      raw: true,
+    });
+
+    return res.status(200).json({
+      datasetId,
+      count: records.length,
+      records,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+
+
+// Get records belonging to a dataset, with optional filters.
+router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
+  try {
+    const datasetId = Number(req.params.datasetId);
+
+    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Dataset ID must be a positive integer.',
+      });
+    }
+
+    // Read pagination, sorting and filtering options.
+    const {
+      category,
+      region,
+      page = '1',
+      limit = '50',
+      sortBy = 'timestamp',
+      sortOrder = 'DESC',
+    } = req.query;
+
+    const pageNumber = Number(page);
+    const pageSize = Number(limit);
+
+    // Validate pagination.
+    if (
+      !Number.isInteger(pageNumber) ||
+      pageNumber < 1 ||
+      !Number.isInteger(pageSize) ||
+      pageSize < 1 ||
+      pageSize > 100
+    ) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Page must be positive and limit must be between 1 and 100.',
+      });
+    }
+
+    // Only allow sorting by these database columns.
+    const allowedSortFields = [
+      'timestamp',
+      'value',
+      'category',
+      'region',
+    ];
+
+    if (!allowedSortFields.includes(sortBy)) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Invalid sort field.',
+      });
+    }
+
+    const normalizedSortOrder = sortOrder.toUpperCase();
+
+    if (!['ASC', 'DESC'].includes(normalizedSortOrder)) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Sort order must be ASC or DESC.',
+      });
+    }
+
+    // Build database filters.
+    const where = {
+      datasetId,
+    };
+
+    if (category) {
+      where.category = category;
+    }
+
+    if (region) {
+      where.region = region;
+    }
+
+    // Calculate how many records to skip.
+    const offset = (pageNumber - 1) * pageSize;
+
+    // Retrieve only the requested page.
+    const { count, rows } = await DataRecord.findAndCountAll({
+      where,
+      attributes: [
+        'id',
+        'datasetId',
+        'timestamp',
+        'category',
+        'region',
+        'value',
+      ],
+      order: [[sortBy, normalizedSortOrder], ['id', 'ASC']],
+      limit: pageSize,
+      offset,
+    });
+
+    return res.status(200).json({
+      count,
+      page: pageNumber,
+      limit: pageSize,
+      totalPages: Math.ceil(count / pageSize),
+      sortBy,
+      sortOrder: normalizedSortOrder,
+      filters: {
+        category: category || null,
+        region: region || null,
+      },
+      records: rows,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+
+
+// Get aggregated statistics for each category in a dataset.
+router.get('/:datasetId/aggregations', requireAuth, async (req, res, next) => {
+  try {
+    const datasetId = Number(req.params.datasetId);
+
+    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Dataset ID must be a positive integer.',
+      });
+    }
+
+    const results = await DataRecord.findAll({
+      attributes: [
+        'category',
+        [fn('COUNT', col('id')), 'recordCount'],
+        [fn('SUM', col('value')), 'totalValue'],
+        [fn('AVG', col('value')), 'averageValue'],
+        [fn('MIN', col('value')), 'minimumValue'],
+        [fn('MAX', col('value')), 'maximumValue'],
+      ],
+      where: { datasetId },
+      group: ['category'],
+      order: [['category', 'ASC']],
+      raw: true,
+    });
+
+    return res.status(200).json({
+      datasetId,
+      aggregations: results,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+
+
+ // Enrich a dataset record using the simulated external service.
+router.get(
+  '/:datasetId/records/:recordId/enrichment',
+  requireAuth,
+  async (req, res, next) => {
+    try {
+      const datasetId = Number(req.params.datasetId);
+      const recordId = Number(req.params.recordId);
+
+      // Validate the dataset and record IDs.
+      if (
+        !Number.isInteger(datasetId) ||
+        datasetId <= 0 ||
+        !Number.isInteger(recordId) ||
+        recordId <= 0
+      ) {
+        return res.status(400).json({
+          error: 'Validation Error',
+          message: 'Dataset ID and record ID must be positive integers.',
+        });
+      }
+
+      // Only allow the supported simulation scenarios.
+      const scenario = req.query.scenario || 'success';
+      const allowedScenarios = ['success', 'failure', 'timeout'];
+
+      if (
+        typeof scenario !== 'string' ||
+        !allowedScenarios.includes(scenario)
+      ) {
+        return res.status(400).json({
+          error: 'Validation Error',
+          message: 'Scenario must be success, failure, or timeout.',
+        });
+      }
+
+      // Find the record inside the requested dataset.
+      const record = await DataRecord.findOne({
+        where: {
+          id: recordId,
+          datasetId,
+        },
+        raw: true,
+      });
+
+      if (!record) {
+        return res.status(404).json({
+          error: 'Not Found',
+          message: 'Record was not found in this dataset.',
+        });
+      }
+
+      // Request additional information from the simulated service.
+      const enrichment = await enrichRecord(record, scenario);
+
+      return res.status(200).json({
+        datasetId,
+        recordId,
+        enrichment,
+      });
+    } catch (error) {
+      // Convert simulated external-service errors into HTTP responses.
+      if (error.code === 'SERVICE_UNAVAILABLE') {
+        return res.status(503).json({
+          error: 'Service Unavailable',
+          message: 'The enrichment service is temporarily unavailable.',
+        });
+      }
+
+      if (error.code === 'ETIMEDOUT') {
+        return res.status(504).json({
+          error: 'Gateway Timeout',
+          message: 'The enrichment service timed out.',
+        });
+      }
+
+      next(error);
+    }
+  }
+);
+
+
+export default router;

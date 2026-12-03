@@ -1,0 +1,204 @@
+
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+} from 'vitest';
+import request from 'supertest';
+import bcrypt from 'bcrypt';
+
+import app, { sessionStore } from '../app.js';
+import { sequelize } from '../db.js';
+import {
+  User,
+  Dataset,
+  DataRecord,
+} from '../models/index.js';
+
+const agent = request.agent(app);
+
+let testDataset;
+
+describe('Dataset API Integration Tests', () => {
+  beforeAll(async () => {
+    // Prepare a clean, isolated test database.
+    await sequelize.sync({ force: true });
+    await sessionStore.sync();
+
+    // Create a test user.
+    const passwordHash = await bcrypt.hash(
+      'TestPassword123!',
+      10
+    );
+
+    const user = await User.create({
+      username: 'dataset_tester',
+      email: 'dataset_tester@example.com',
+      passwordHash,
+      role: 'analyst',
+    });
+
+    // Create a test dataset.
+    testDataset = await Dataset.create({
+      name: 'Dataset Integration Test',
+      description: 'Dataset created for automated tests.',
+      source: 'Test source',
+      recordCount: 4,
+      status: 'ready',
+      createdBy: user.id,
+    });
+
+    // Create four predictable test records.
+    await DataRecord.bulkCreate([
+      {
+        datasetId: testDataset.id,
+        timestamp: new Date('2026-01-01T00:00:00Z'),
+        category: 'Electronics',
+        region: 'North',
+        value: 100,
+      },
+      {
+        datasetId: testDataset.id,
+        timestamp: new Date('2026-01-02T00:00:00Z'),
+        category: 'Electronics',
+        region: 'South',
+        value: 200,
+      },
+      {
+        datasetId: testDataset.id,
+        timestamp: new Date('2026-01-03T00:00:00Z'),
+        category: 'Furniture',
+        region: 'North',
+        value: 300,
+      },
+      {
+        datasetId: testDataset.id,
+        timestamp: new Date('2026-01-04T00:00:00Z'),
+        category: 'Electronics',
+        region: 'North',
+        value: 400,
+      },
+    ]);
+
+    // Log in so the agent can access protected endpoints.
+    await agent
+      .post('/api/auth/login')
+      .send({
+        username: 'dataset_tester',
+        password: 'TestPassword123!',
+      });
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+
+  it('should reject dataset access without authentication', async () => {
+    const response = await request(app)
+      .get('/api/datasets');
+
+    expect(response.status).toBe(401);
+  });
+
+  it('should return the available datasets', async () => {
+    const response = await agent
+      .get('/api/datasets');
+
+    expect(response.status).toBe(200);
+    expect(response.body.count).toBe(1);
+    expect(response.body.datasets[0].name).toBe(
+      'Dataset Integration Test'
+    );
+  });
+
+  it('should filter records by category', async () => {
+    const response = await agent
+      .get(`/api/datasets/${testDataset.id}/records?category=Electronics`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.count).toBe(3);
+    expect(
+      response.body.records.every(
+        (record) => record.category === 'Electronics'
+      )
+    ).toBe(true);
+  });
+
+  it('should filter records by category and region', async () => {
+    const response = await agent
+      .get(
+        `/api/datasets/${testDataset.id}/records?category=Electronics&region=North`
+      );
+
+    expect(response.status).toBe(200);
+    expect(response.body.count).toBe(2);
+
+    expect(
+      response.body.records.every(
+        (record) =>
+          record.category === 'Electronics' &&
+          record.region === 'North'
+      )
+    ).toBe(true);
+  });
+
+  it('should paginate and sort records by value', async () => {
+    const response = await agent
+      .get(
+        `/api/datasets/${testDataset.id}/records?page=1&limit=2&sortBy=value&sortOrder=DESC`
+      );
+
+    expect(response.status).toBe(200);
+    expect(response.body.count).toBe(4);
+    expect(response.body.page).toBe(1);
+    expect(response.body.limit).toBe(2);
+    expect(response.body.totalPages).toBe(2);
+    expect(response.body.records).toHaveLength(2);
+
+    expect(
+      response.body.records.map((record) => Number(record.value))
+    ).toEqual([400, 300]);
+  });
+
+  it('should return correct category aggregations', async () => {
+    const response = await agent
+      .get(`/api/datasets/${testDataset.id}/aggregations`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.aggregations).toHaveLength(2);
+
+    const electronics = response.body.aggregations.find(
+      (item) => item.category === 'Electronics'
+    );
+
+    expect(Number(electronics.recordCount)).toBe(3);
+    expect(Number(electronics.totalValue)).toBe(700);
+  });
+
+  it('should reject an invalid dataset ID', async () => {
+    const response = await agent
+      .get('/api/datasets/abc/records');
+
+    expect(response.status).toBe(400);
+  });
+
+  it('should reject invalid pagination parameters', async () => {
+    const response = await agent
+      .get(
+        `/api/datasets/${testDataset.id}/records?page=0&limit=500`
+      );
+
+    expect(response.status).toBe(400);
+  });
+
+  it('should reject an invalid sorting field', async () => {
+    const response = await agent
+      .get(
+        `/api/datasets/${testDataset.id}/records?sortBy=password`
+      );
+
+    expect(response.status).toBe(400);
+  });
+});

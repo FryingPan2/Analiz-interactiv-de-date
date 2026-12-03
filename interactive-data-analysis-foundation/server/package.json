@@ -1,0 +1,33 @@
+{
+  "name": "server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "seed": "node src/seeders/seed.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "connect-session-sequelize": "^7.1.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "express-session": "^1.18.2",
+    "helmet": "^8.1.0",
+    "pino-http": "^10.5.0",
+    "sequelize": "^6.37.7",
+    "sqlite3": "^5.1.7",
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.0.0",
+    "@vitest/coverage-v8": "^5.1.1",
+    "supertest": "^7.1.4",
+    "vitest": "^5.1.1"
+  }
+}
