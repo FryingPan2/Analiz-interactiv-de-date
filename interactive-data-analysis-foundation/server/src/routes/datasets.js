@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { Dataset, DataRecord } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 
-import { fn, col } from 'sequelize';
+import { fn, col, literal } from 'sequelize';
 import { enrichRecord } from '../services/enrichmentService.js';
 
 const router = Router();
@@ -284,7 +284,17 @@ router.get('/:datasetId/filters', requireAuth, async (req, res, next) => {
   }
 });
 
-// Get aggregated statistics for each category in a dataset.
+// How the aggregation endpoint can group records.
+const AGGREGATION_GROUPS = {
+  category: col('category'),
+  region: col('region'),
+  // One bucket per calendar month, e.g. "2026-01".
+  month: literal("strftime('%Y-%m', timestamp)"),
+};
+
+// Get aggregated statistics for a dataset.
+// Query: groupBy=category|region|month (default category),
+//        optional category / region filters.
 router.get('/:datasetId/aggregations', requireAuth, async (req, res, next) => {
   try {
     const datasetId = Number(req.params.datasetId);
@@ -296,23 +306,69 @@ router.get('/:datasetId/aggregations', requireAuth, async (req, res, next) => {
       });
     }
 
+    const { groupBy = 'category', category, region } = req.query;
+
+    if (
+      typeof groupBy !== 'string' ||
+      !Object.hasOwn(AGGREGATION_GROUPS, groupBy)
+    ) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'groupBy must be category, region or month.',
+      });
+    }
+
+    if (
+      (category !== undefined && typeof category !== 'string') ||
+      (region !== undefined && typeof region !== 'string')
+    ) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Filters must be single text values.',
+      });
+    }
+
+    const where = { datasetId };
+
+    if (category) {
+      where.category = category;
+    }
+
+    if (region) {
+      where.region = region;
+    }
+
+    const groupExpression = AGGREGATION_GROUPS[groupBy];
+
+    const attributes = [
+      [groupExpression, 'label'],
+      [fn('COUNT', col('id')), 'recordCount'],
+      [fn('SUM', col('value')), 'totalValue'],
+      [fn('AVG', col('value')), 'averageValue'],
+      [fn('MIN', col('value')), 'minimumValue'],
+      [fn('MAX', col('value')), 'maximumValue'],
+    ];
+
+    // Keep the original "category" field for existing API consumers.
+    if (groupBy === 'category') {
+      attributes.unshift('category');
+    }
+
     const results = await DataRecord.findAll({
-      attributes: [
-        'category',
-        [fn('COUNT', col('id')), 'recordCount'],
-        [fn('SUM', col('value')), 'totalValue'],
-        [fn('AVG', col('value')), 'averageValue'],
-        [fn('MIN', col('value')), 'minimumValue'],
-        [fn('MAX', col('value')), 'maximumValue'],
-      ],
-      where: { datasetId },
-      group: ['category'],
-      order: [['category', 'ASC']],
+      attributes,
+      where,
+      group: [groupExpression],
+      order: [[literal('label'), 'ASC']],
       raw: true,
     });
 
     return res.status(200).json({
       datasetId,
+      groupBy,
+      filters: {
+        category: category || null,
+        region: region || null,
+      },
       aggregations: results,
     });
   } catch (error) {
@@ -320,9 +376,7 @@ router.get('/:datasetId/aggregations', requireAuth, async (req, res, next) => {
   }
 });
 
-
-
- // Enrich a dataset record using the simulated external service.
+// Enrich a dataset record using the simulated external service.
 router.get(
   '/:datasetId/records/:recordId/enrichment',
   requireAuth,

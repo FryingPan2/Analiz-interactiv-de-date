@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import AggregationPanel from '../components/AggregationPanel.jsx';
 import Pagination from '../components/Pagination.jsx';
 import {
   DEFAULT_QUERY,
@@ -163,6 +164,14 @@ export default function DatasetExplorerPage() {
           Clear filters
         </button>
       </div>
+
+      <AggregationPanel
+        datasetId={datasetId}
+        category={query.category}
+        region={query.region}
+      />
+
+      <h2>Records</h2>
 
       {error && (
         <p className="error-message" role="alert">

@@ -199,6 +199,83 @@ describe('Dataset API Integration Tests', () => {
     expect(response.status).toBe(401);
   });
 
+  it('should group aggregations by region', async () => {
+    const response = await agent
+      .get(`/api/datasets/${testDataset.id}/aggregations?groupBy=region`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.groupBy).toBe('region');
+
+    const north = response.body.aggregations.find(
+      (item) => item.label === 'North'
+    );
+    const south = response.body.aggregations.find(
+      (item) => item.label === 'South'
+    );
+
+    expect(Number(north.recordCount)).toBe(3);
+    expect(Number(north.totalValue)).toBe(800);
+    expect(Number(south.recordCount)).toBe(1);
+  });
+
+  it('should apply filters to aggregations', async () => {
+    const response = await agent.get(
+      `/api/datasets/${testDataset.id}/aggregations` +
+        '?groupBy=region&category=Electronics'
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.filters.category).toBe('Electronics');
+
+    const total = response.body.aggregations.reduce(
+      (sum, item) => sum + Number(item.recordCount),
+      0
+    );
+
+    expect(total).toBe(3);
+  });
+
+  it('should group aggregations by month in chronological order', async () => {
+    const extra = await DataRecord.create({
+      datasetId: testDataset.id,
+      timestamp: new Date('2026-02-10T12:00:00Z'),
+      category: 'Furniture',
+      region: 'West',
+      value: 50,
+    });
+
+    try {
+      const response = await agent.get(
+        `/api/datasets/${testDataset.id}/aggregations?groupBy=month`
+      );
+
+      expect(response.status).toBe(200);
+      expect(
+        response.body.aggregations.map((item) => item.label)
+      ).toEqual(['2026-01', '2026-02']);
+      expect(Number(response.body.aggregations[0].recordCount)).toBe(4);
+      expect(Number(response.body.aggregations[1].totalValue)).toBe(50);
+    } finally {
+      await extra.destroy();
+    }
+  });
+
+  it('should reject an invalid aggregation grouping', async () => {
+    const response = await agent.get(
+      `/api/datasets/${testDataset.id}/aggregations?groupBy=password`
+    );
+
+    expect(response.status).toBe(400);
+  });
+
+  it('should reject repeated filter parameters in aggregations', async () => {
+    const response = await agent.get(
+      `/api/datasets/${testDataset.id}/aggregations?category=a&category=b`
+    );
+
+    expect(response.status).toBe(400);
+  });
+
   it('should reject an invalid dataset ID', async () => {
     const response = await agent
       .get('/api/datasets/abc/records');

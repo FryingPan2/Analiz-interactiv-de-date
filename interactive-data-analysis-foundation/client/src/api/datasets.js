@@ -49,6 +49,32 @@ export function fetchRecords(datasetId, query, signal) {
   );
 }
 
-export function fetchAggregations(datasetId, signal) {
-  return apiFetch(`/datasets/${datasetId}/aggregations`, { signal });
+export const GROUP_OPTIONS = [
+  { value: 'category', label: 'Category' },
+  { value: 'region', label: 'Region' },
+  { value: 'month', label: 'Month' },
+];
+
+// Query string for the aggregation endpoint; empty filters are omitted.
+export function buildAggregationQuery({ groupBy = 'category', category, region } = {}) {
+  const params = new URLSearchParams();
+
+  params.set('groupBy', groupBy);
+
+  if (category) {
+    params.set('category', category);
+  }
+
+  if (region) {
+    params.set('region', region);
+  }
+
+  return params.toString();
+}
+
+export function fetchAggregations(datasetId, options, signal) {
+  return apiFetch(
+    `/datasets/${datasetId}/aggregations?${buildAggregationQuery(options)}`,
+    { signal }
+  );
 }

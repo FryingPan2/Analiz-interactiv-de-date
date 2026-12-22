@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRecordsQuery } from './datasets.js';
+import { buildAggregationQuery, buildRecordsQuery } from './datasets.js';
 
 describe('buildRecordsQuery', () => {
   it('uses defaults and omits empty filters', () => {
@@ -37,5 +37,21 @@ describe('buildRecordsQuery', () => {
     const query = buildRecordsQuery({ category: 'A&B C' });
 
     expect(query).toContain('category=A%26B+C');
+  });
+});
+
+describe('buildAggregationQuery', () => {
+  it('defaults to grouping by category without filters', () => {
+    expect(buildAggregationQuery()).toBe('groupBy=category');
+  });
+
+  it('includes the grouping and the active filters', () => {
+    const params = new URLSearchParams(
+      buildAggregationQuery({ groupBy: 'month', category: 'Food', region: '' })
+    );
+
+    expect(params.get('groupBy')).toBe('month');
+    expect(params.get('category')).toBe('Food');
+    expect(params.has('region')).toBe(false);
   });
 });

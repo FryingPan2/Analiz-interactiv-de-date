@@ -360,3 +360,84 @@ select {
     margin: 0;
   }
 }
+
+/* ---------- Aggregations and charts (Etapa 2) ---------- */
+
+.aggregation-panel {
+  margin-bottom: 1.5rem;
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.panel-header h2 {
+  margin: 0;
+}
+
+.panel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.panel-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 1rem;
+  background: #f7f8fb;
+  border-radius: 8px;
+}
+
+.stat-label {
+  font-size: 0.8rem;
+  color: #5a6475;
+}
+
+.stat-value {
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-figure {
+  margin: 0;
+}
+
+.chart-figure figcaption {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.chart-tooltip {
+  padding: 0.5rem 0.75rem;
+  background: white;
+  border: 1px solid #c8cfdc;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  box-shadow: 0 2px 8px rgba(23, 32, 51, 0.12);
+}
+
+.chart-tooltip-label {
+  margin-bottom: 0.2rem;
+  color: #5a6475;
+}
