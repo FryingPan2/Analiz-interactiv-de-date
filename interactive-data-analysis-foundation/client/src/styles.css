@@ -108,3 +108,255 @@ button:disabled {
 .login-form button {
   margin: 0.5rem 0;
 }
+
+/* ---------- Application shell (Etapa 1) ---------- */
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: white;
+  border-bottom: 1px solid #e1e5ed;
+}
+
+.app-title {
+  font-size: 1.05rem;
+}
+
+.app-nav {
+  display: flex;
+  gap: 1rem;
+  flex: 1;
+}
+
+.app-nav a {
+  color: #4a5568;
+  text-decoration: none;
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.app-nav a.active {
+  color: #2457c5;
+  border-bottom-color: #2457c5;
+}
+
+.app-user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #e8eefc;
+  color: #2457c5;
+  font-size: 0.8rem;
+}
+
+.app-main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.card {
+  padding: 1.25rem;
+  background: white;
+  border: 1px solid #e1e5ed;
+  border-radius: 12px;
+}
+
+.status-message {
+  color: #5a6475;
+  padding: 1rem 0;
+}
+
+.error-message {
+  padding: 0.75rem 1rem;
+  background: #fdecec;
+  color: #a12626;
+  border-radius: 8px;
+}
+
+.link-button {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: #2457c5;
+  text-decoration: underline;
+}
+
+.link-button:hover:not(:disabled) {
+  background: none;
+  color: #19449e;
+}
+
+.button-link {
+  display: inline-block;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  background: #2457c5;
+  color: white;
+  text-decoration: none;
+}
+
+/* Login / register */
+
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 380px;
+}
+
+.auth-form h1 {
+  margin: 0;
+}
+
+.auth-form label,
+.filter-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+input,
+select {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #c8cfdc;
+  border-radius: 8px;
+  font: inherit;
+  background: white;
+}
+
+.auth-switch {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* Dataset list */
+
+.dataset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.dataset-grid h2 {
+  margin-top: 0;
+}
+
+.meta-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 1rem 0;
+}
+
+.meta-list dt {
+  color: #5a6475;
+}
+
+.meta-list dd {
+  margin: 0;
+}
+
+/* Explorer */
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  background: white;
+  border: 1px solid #e1e5ed;
+  border-radius: 12px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.6rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid #eef1f6;
+  white-space: nowrap;
+}
+
+.data-table .numeric {
+  text-align: right;
+}
+
+.data-table .is-loading {
+  opacity: 0.5;
+}
+
+.sort-button {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+}
+
+.sort-button:hover:not(:disabled) {
+  background: none;
+  color: #2457c5;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+@media (max-width: 600px) {
+  .app-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .app-main {
+    padding: 1rem;
+  }
+
+  .link-button {
+    width: auto;
+    margin: 0;
+  }
+}

@@ -247,6 +247,43 @@ router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
 
 
 
+// Get the distinct categories and regions available for filtering.
+router.get('/:datasetId/filters', requireAuth, async (req, res, next) => {
+  try {
+    const datasetId = Number(req.params.datasetId);
+
+    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Dataset ID must be a positive integer.',
+      });
+    }
+
+    const [categoryRows, regionRows] = await Promise.all([
+      DataRecord.findAll({
+        attributes: [[fn('DISTINCT', col('category')), 'category']],
+        where: { datasetId },
+        order: [['category', 'ASC']],
+        raw: true,
+      }),
+      DataRecord.findAll({
+        attributes: [[fn('DISTINCT', col('region')), 'region']],
+        where: { datasetId },
+        order: [['region', 'ASC']],
+        raw: true,
+      }),
+    ]);
+
+    return res.status(200).json({
+      datasetId,
+      categories: categoryRows.map((row) => row.category),
+      regions: regionRows.map((row) => row.region),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Get aggregated statistics for each category in a dataset.
 router.get('/:datasetId/aggregations', requireAuth, async (req, res, next) => {
   try {

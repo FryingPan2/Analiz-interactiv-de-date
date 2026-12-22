@@ -13,10 +13,24 @@ export default [
         process: 'readonly',
         fetch: 'readonly',
         document: 'readonly',
-        window: 'readonly'
+        window: 'readonly',
+        self: 'readonly',
+        performance: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        AbortController: 'readonly',
+        URLSearchParams: 'readonly',
+        URL: 'readonly',
+        Worker: 'readonly',
+        Blob: 'readonly',
+        globalThis: 'readonly'
       }
     },
-    rules: {}
+    rules: {
+      // Components used only in JSX (<Link />) are not detected without a
+      // React plugin, so capitalised names are not reported as unused.
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z]' }]
+    }
   },
   {
     ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**']

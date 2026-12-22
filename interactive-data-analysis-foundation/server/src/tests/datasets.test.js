@@ -177,6 +177,28 @@ describe('Dataset API Integration Tests', () => {
     expect(Number(electronics.totalValue)).toBe(700);
   });
 
+  it('should return distinct filter values', async () => {
+    const response = await agent
+      .get(`/api/datasets/${testDataset.id}/filters`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.categories).toEqual(
+      [...response.body.categories].sort()
+    );
+    expect(response.body.categories).toContain('Electronics');
+    expect(response.body.regions).toContain('North');
+    expect(new Set(response.body.regions).size).toBe(
+      response.body.regions.length
+    );
+  });
+
+  it('should reject filter values without authentication', async () => {
+    const response = await request(app)
+      .get(`/api/datasets/${testDataset.id}/filters`);
+
+    expect(response.status).toBe(401);
+  });
+
   it('should reject an invalid dataset ID', async () => {
     const response = await agent
       .get('/api/datasets/abc/records');
