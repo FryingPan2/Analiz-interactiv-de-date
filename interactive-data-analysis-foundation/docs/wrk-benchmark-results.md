@@ -36,7 +36,7 @@ benchmark".
 | RAM | 16 GB (15.2 GB usable) |
 | Operating system | Windows 11 Home, version 26H2 |
 | Browser and version | Firefox 162.0.2 |
-| Display refresh rate | not verified; frames of 7.0–7.6 ms suggest about 140 Hz |
+| Display refresh rate | not verified; frames of 7.0–7.6 ms suggest about 144 Hz |
 | Node.js | v24.13.1 |
 | Power mode | plugged in |
 | Server | local, same machine (loopback), `npm run dev` |
