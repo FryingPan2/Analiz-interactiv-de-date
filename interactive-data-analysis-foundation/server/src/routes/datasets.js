@@ -3,6 +3,7 @@ import { Router } from 'express';
 
 import { Dataset, DataRecord } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
+import { sequelize } from '../db.js';
 
 import { fn, col, literal, Op } from 'sequelize';
 import { once } from 'node:events';
@@ -134,7 +135,62 @@ router.get('/:datasetId/worker-data', requireAuth, async (req, res, next) => {
 
 
 
-// Get records belonging to a dataset, with optional filters.
+// Records are sorted by the requested column and then by id in the SAME
+// direction. That makes the order total (no record can be skipped or repeated
+// between pages) and lets the composite indexes of db/indexes.js deliver rows
+// already in order.
+const RECORD_SORT_FIELDS = ['timestamp', 'value', 'category', 'region'];
+
+// A cursor identifies the last row of a page: its sort value and its id.
+function encodeCursor(row, sortBy) {
+  let value;
+
+  if (sortBy === 'timestamp') {
+    value = row.timestamp.toISOString();
+  } else if (sortBy === 'value') {
+    value = Number(row.value);
+  } else {
+    value = row[sortBy];
+  }
+
+  return Buffer.from(JSON.stringify({ v: value, id: row.id })).toString(
+    'base64url'
+  );
+}
+
+function decodeCursor(text, sortBy) {
+  try {
+    const cursor = JSON.parse(Buffer.from(text, 'base64url').toString('utf8'));
+
+    if (!Number.isInteger(cursor?.id) || cursor.id <= 0) return null;
+
+    const validType =
+      sortBy === 'value'
+        ? typeof cursor.v === 'number' && Number.isFinite(cursor.v)
+        : typeof cursor.v === 'string' &&
+          (sortBy !== 'timestamp' || !Number.isNaN(Date.parse(cursor.v)));
+
+    return validType ? cursor : null;
+  } catch {
+    return null;
+  }
+}
+
+// "Rows after the cursor" as a row-value comparison. SQLite can answer it
+// directly from an index, so the cost does not grow with the page number.
+// sortBy is whitelisted and the value is escaped before it reaches the query.
+function cursorCondition(sortBy, sortOrder, cursor) {
+  const operator = sortOrder === 'ASC' ? '>' : '<';
+  const boundary = sortBy === 'timestamp' ? new Date(cursor.v) : cursor.v;
+
+  return literal(
+    `(\`${sortBy}\`, \`id\`) ${operator} (${sequelize.escape(boundary)}, ${cursor.id})`
+  );
+}
+
+// Get records belonging to a dataset: filters, sorting and two pagination
+// styles. page=N (offset) allows jumping to any page; after=<cursor> (keyset)
+// continues after the last row of the previous page at constant cost.
 router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
   try {
     const datasetId = Number(req.params.datasetId);
@@ -146,20 +202,30 @@ router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
       });
     }
 
-    // Read pagination, sorting and filtering options.
     const {
       category,
       region,
-      page = '1',
+      page,
       limit = '50',
       sortBy = 'timestamp',
       sortOrder = 'DESC',
+      after,
     } = req.query;
 
-    const pageNumber = Number(page);
+    if (
+      [category, region, page, limit, sortBy, sortOrder, after].some(
+        (value) => value !== undefined && typeof value !== 'string'
+      )
+    ) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Query parameters must be single text values.',
+      });
+    }
+
+    const pageNumber = Number(page ?? '1');
     const pageSize = Number(limit);
 
-    // Validate pagination.
     if (
       !Number.isInteger(pageNumber) ||
       pageNumber < 1 ||
@@ -173,15 +239,7 @@ router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
       });
     }
 
-    // Only allow sorting by these database columns.
-    const allowedSortFields = [
-      'timestamp',
-      'value',
-      'category',
-      'region',
-    ];
-
-    if (!allowedSortFields.includes(sortBy)) {
+    if (!RECORD_SORT_FIELDS.includes(sortBy)) {
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Invalid sort field.',
@@ -197,10 +255,27 @@ router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
       });
     }
 
-    // Build database filters.
-    const where = {
-      datasetId,
-    };
+    let cursor = null;
+
+    if (after !== undefined) {
+      if (pageNumber !== 1) {
+        return res.status(400).json({
+          error: 'Validation Error',
+          message: 'Use either page or after, not both.',
+        });
+      }
+
+      cursor = decodeCursor(after, sortBy);
+
+      if (!cursor) {
+        return res.status(400).json({
+          error: 'Validation Error',
+          message: 'The cursor is invalid for this sort field.',
+        });
+      }
+    }
+
+    const where = { datasetId };
 
     if (category) {
       where.category = category;
@@ -210,30 +285,42 @@ router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
       where.region = region;
     }
 
-    // Calculate how many records to skip.
-    const offset = (pageNumber - 1) * pageSize;
+    const pageWhere = cursor
+      ? {
+          [Op.and]: [
+            where,
+            cursorCondition(sortBy, normalizedSortOrder, cursor),
+          ],
+        }
+      : where;
 
-    // Retrieve only the requested page.
-    const { count, rows } = await DataRecord.findAndCountAll({
-      where,
-      attributes: [
-        'id',
-        'datasetId',
-        'timestamp',
-        'category',
-        'region',
-        'value',
-      ],
-      order: [[sortBy, normalizedSortOrder], ['id', 'ASC']],
-      limit: pageSize,
-      offset,
-    });
+    // One extra row tells whether a further page exists.
+    const [count, fetched] = await Promise.all([
+      DataRecord.count({ where }),
+      DataRecord.findAll({
+        where: pageWhere,
+        attributes: ['id', 'datasetId', 'timestamp', 'category', 'region', 'value'],
+        order: [
+          [sortBy, normalizedSortOrder],
+          ['id', normalizedSortOrder],
+        ],
+        limit: pageSize + 1,
+        offset: cursor ? 0 : (pageNumber - 1) * pageSize,
+      }),
+    ]);
+
+    const rows = fetched.slice(0, pageSize);
+    const nextCursor =
+      fetched.length > pageSize
+        ? encodeCursor(rows[rows.length - 1], sortBy)
+        : null;
 
     return res.status(200).json({
       count,
-      page: pageNumber,
+      page: cursor ? null : pageNumber,
       limit: pageSize,
       totalPages: Math.ceil(count / pageSize),
+      nextCursor,
       sortBy,
       sortOrder: normalizedSortOrder,
       filters: {
@@ -246,8 +333,6 @@ router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
     next(error);
   }
 });
-
-
 
 // Binary download of the record values for browser-side computation (WRK).
 // The body is a little-endian Float64 array (8 bytes per record, ordered by

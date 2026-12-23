@@ -8,7 +8,8 @@
     "start": "node src/server.js",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "seed": "node src/seeders/seed.js"
+    "seed": "node src/seeders/seed.js",
+    "bench:dbp": "node src/benchmarks/dbp.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

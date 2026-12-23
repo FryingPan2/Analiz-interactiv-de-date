@@ -1,6 +1,7 @@
 
 import { DataTypes } from 'sequelize';
 import { sequelize } from '../db.js';
+import { RECORD_INDEXES } from '../db/indexes.js';
 
 const DataRecord = sequelize.define(
   'DataRecord',
@@ -54,21 +55,8 @@ const DataRecord = sequelize.define(
   {
     tableName: 'data_records',
     timestamps: true,
-    indexes: [
-      {
-        fields: ['datasetId'],
-      },
-      {
-        fields: ['datasetId', 'timestamp'],
-      },
-      {
-        fields: ['datasetId', 'category'],
-      },
-      {
-        name: 'idx_records_dataset_region_value',
-        fields: ['datasetId', 'region', 'value'],
-      },
-    ],
+    // Defined in db/indexes.js together with their justification (DBP).
+    indexes: RECORD_INDEXES.map(({ name, fields }) => ({ name, fields })),
   }
 );
 

@@ -4,6 +4,7 @@ import bcrypt from 'bcrypt';
 import { faker } from '@faker-js/faker';
 
 import { sequelize } from '../db.js';
+import { ensureConstraints } from '../db/constraints.js';
 import {
   User,
   Dataset,
@@ -139,6 +140,9 @@ async function seedDatabase() {
       recordCount: TOTAL_RECORDS,
       status: 'ready',
     });
+
+    // Create the indexes and refresh the query planner statistics.
+    await ensureConstraints();
 
     console.log('Seeding completed successfully.');
     console.log(`User: ${user.username}`);
