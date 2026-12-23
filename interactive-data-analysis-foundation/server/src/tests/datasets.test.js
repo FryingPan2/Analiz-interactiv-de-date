@@ -17,6 +17,22 @@ import {
   DataRecord,
 } from '../models/index.js';
 
+
+// Collect a binary response body as a Buffer.
+function binaryParser(res, callback) {
+  const chunks = [];
+  res.on('data', (chunk) => chunks.push(chunk));
+  res.on('end', () => callback(null, Buffer.concat(chunks)));
+}
+
+function readDoubles(buffer) {
+  const values = [];
+  for (let offset = 0; offset < buffer.length; offset += 8) {
+    values.push(buffer.readDoubleLE(offset));
+  }
+  return values;
+}
+
 const agent = request.agent(app);
 
 let testDataset;
@@ -274,6 +290,45 @@ describe('Dataset API Integration Tests', () => {
     );
 
     expect(response.status).toBe(400);
+  });
+
+  it('should download record values as little-endian doubles', async () => {
+    const response = await agent
+      .get(`/api/datasets/${testDataset.id}/values`)
+      .buffer(true)
+      .parse(binaryParser);
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain(
+      'application/octet-stream'
+    );
+    expect(response.headers['x-record-count']).toBe('4');
+    expect(response.body.length).toBe(4 * 8);
+    expect(readDoubles(response.body)).toEqual([100, 200, 300, 400]);
+  });
+
+  it('should apply filters to the binary value download', async () => {
+    const response = await agent
+      .get(`/api/datasets/${testDataset.id}/values?category=Furniture`)
+      .buffer(true)
+      .parse(binaryParser);
+
+    expect(response.status).toBe(200);
+    expect(readDoubles(response.body)).toEqual([300]);
+  });
+
+  it('should protect and validate the binary value download', async () => {
+    const anonymous = await request(app)
+      .get(`/api/datasets/${testDataset.id}/values`);
+    const invalid = await agent.get('/api/datasets/abc/values');
+    const missing = await agent.get('/api/datasets/999999/values');
+    const repeated = await agent
+      .get(`/api/datasets/${testDataset.id}/values?region=a&region=b`);
+
+    expect(anonymous.status).toBe(401);
+    expect(invalid.status).toBe(400);
+    expect(missing.status).toBe(404);
+    expect(repeated.status).toBe(400);
   });
 
   it('should reject an invalid dataset ID', async () => {

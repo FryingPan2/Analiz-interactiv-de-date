@@ -1,14 +1,22 @@
 import WorkerBenchmark from '../features/analysis/WorkerBenchmark.jsx';
+import WrkLab from '../features/analysis/WrkLab.jsx';
 
 export default function BenchmarkPage() {
   return (
     <section>
-      <h1>WRK benchmark</h1>
+      <h1>WRK: Web Worker computation</h1>
       <p>
-        Compare main-thread and Web Worker performance using the 100,000
-        records of the seeded dataset.
+        An expensive analysis (statistics, percentiles, histogram and a seeded bootstrap
+        confidence interval) runs either on the main thread or in a Web Worker. The page
+        measures compute time, total time and how long the interface stayed frozen.
       </p>
-      <WorkerBenchmark />
+
+      <WrkLab />
+
+      <details className="card legacy-benchmark">
+        <summary>Original simple benchmark (milestone 2)</summary>
+        <WorkerBenchmark />
+      </details>
     </section>
   );
 }

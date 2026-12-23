@@ -23,7 +23,13 @@ export default [
         URL: 'readonly',
         Worker: 'readonly',
         Blob: 'readonly',
-        globalThis: 'readonly'
+        globalThis: 'readonly',
+        navigator: 'readonly',
+        requestAnimationFrame: 'readonly',
+        cancelAnimationFrame: 'readonly',
+        PerformanceObserver: 'readonly',
+        DOMException: 'readonly',
+        Buffer: 'readonly'
       }
     },
     rules: {

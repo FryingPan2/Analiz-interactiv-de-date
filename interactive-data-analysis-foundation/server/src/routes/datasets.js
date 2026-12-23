@@ -247,6 +247,77 @@ router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
 
 
 
+// Binary download of the record values for browser-side computation (WRK).
+// The body is a little-endian Float64 array (8 bytes per record, ordered by
+// id), which is about 4x smaller than the same numbers as JSON objects and
+// can be handed to a Web Worker without copying.
+router.get('/:datasetId/values', requireAuth, async (req, res, next) => {
+  try {
+    const datasetId = Number(req.params.datasetId);
+
+    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Dataset ID must be a positive integer.',
+      });
+    }
+
+    const { category, region } = req.query;
+
+    if (
+      (category !== undefined && typeof category !== 'string') ||
+      (region !== undefined && typeof region !== 'string')
+    ) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Filters must be single text values.',
+      });
+    }
+
+    const dataset = await Dataset.findByPk(datasetId);
+
+    if (!dataset) {
+      return res.status(404).json({
+        error: 'Not Found',
+        message: 'Dataset was not found.',
+      });
+    }
+
+    const where = { datasetId };
+
+    if (category) {
+      where.category = category;
+    }
+
+    if (region) {
+      where.region = region;
+    }
+
+    const rows = await DataRecord.findAll({
+      attributes: ['value'],
+      where,
+      order: [['id', 'ASC']],
+      raw: true,
+    });
+
+    const buffer = Buffer.allocUnsafe(rows.length * 8);
+
+    rows.forEach((row, index) => {
+      buffer.writeDoubleLE(Number(row.value), index * 8);
+    });
+
+    res.set({
+      'Content-Type': 'application/octet-stream',
+      'Cache-Control': 'private, no-store',
+      'X-Record-Count': String(rows.length),
+    });
+
+    return res.status(200).send(buffer);
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Get the distinct categories and regions available for filtering.
 router.get('/:datasetId/filters', requireAuth, async (req, res, next) => {
   try {

@@ -1,4 +1,4 @@
-import { apiFetch } from './http.js';
+import { ApiError, apiFetch } from './http.js';
 
 export const SORT_FIELDS = ['timestamp', 'category', 'region', 'value'];
 export const PAGE_SIZES = [10, 25, 50, 100];
@@ -77,4 +77,36 @@ export function fetchAggregations(datasetId, options, signal) {
     `/datasets/${datasetId}/aggregations?${buildAggregationQuery(options)}`,
     { signal }
   );
+}
+
+// Download record values as a Float64Array (binary endpoint, see WRK).
+export async function fetchValues(datasetId, { category, region } = {}, signal) {
+  const params = new URLSearchParams();
+
+  if (category) params.set('category', category);
+  if (region) params.set('region', region);
+
+  const response = await fetch(
+    `/api/datasets/${datasetId}/values?${params.toString()}`,
+    { credentials: 'include', signal }
+  );
+
+  if (!response.ok) {
+    let message = `Request failed (HTTP ${response.status}).`;
+
+    try {
+      message = (await response.json()).message ?? message;
+    } catch {
+      // Not JSON.
+    }
+
+    throw new ApiError(response.status, message);
+  }
+
+  const buffer = await response.arrayBuffer();
+
+  return {
+    values: new Float64Array(buffer),
+    bytes: buffer.byteLength,
+  };
 }

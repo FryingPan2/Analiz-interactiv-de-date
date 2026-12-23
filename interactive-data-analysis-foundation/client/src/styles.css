@@ -441,3 +441,76 @@ select {
   margin-bottom: 0.2rem;
   color: #5a6475;
 }
+
+/* ---------- WRK laboratory (Etapa 3) ---------- */
+
+.wrk-lab {
+  display: grid;
+  gap: 1rem;
+}
+
+.wrk-lab h2,
+.wrk-lab h3 {
+  margin-top: 0;
+}
+
+.live-indicator {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 480px;
+}
+
+.live-track {
+  position: relative;
+  height: 14px;
+  background: #eef1f6;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.live-bar {
+  position: absolute;
+  top: 0;
+  width: 8%;
+  height: 100%;
+  background: #257de0;
+  border-radius: 999px;
+}
+
+.live-indicator label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.live-indicator p {
+  margin: 0;
+}
+
+.run-progress {
+  width: 100%;
+  height: 14px;
+  margin: 0.5rem 0;
+}
+
+.inline-label select {
+  padding: 0.2rem 0.4rem;
+}
+
+.markdown-output {
+  padding: 1rem;
+  overflow-x: auto;
+  background: #f7f8fb;
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+
+.legacy-benchmark {
+  margin-top: 1.5rem;
+}
+
+.legacy-benchmark summary {
+  cursor: pointer;
+  font-weight: 600;
+}
