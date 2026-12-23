@@ -10,6 +10,10 @@ export const DEFAULT_QUERY = {
   sortOrder: 'DESC',
   category: '',
   region: '',
+  // Aggregation panel state (kept in the URL so it can be saved and shared).
+  groupBy: 'category',
+  metric: 'totalValue',
+  view: 'chart',
 };
 
 // Convert explorer state into a query string for the records endpoint.
@@ -109,4 +113,16 @@ export async function fetchValues(datasetId, { category, region } = {}, signal) 
     values: new Float64Array(buffer),
     bytes: buffer.byteLength,
   };
+}
+
+// URL of the server-side CSV export of the (filtered) records.
+export function buildExportUrl(datasetId, { category, region } = {}) {
+  const params = new URLSearchParams();
+
+  if (category) params.set('category', category);
+  if (region) params.set('region', region);
+
+  const query = params.toString();
+
+  return `/api/datasets/${datasetId}/export.csv${query ? `?${query}` : ''}`;
 }

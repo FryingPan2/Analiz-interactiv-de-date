@@ -18,6 +18,7 @@ import {
   summarize,
   toChartData,
 } from '../utils/aggregations.js';
+import { downloadCsv, aggregationsToCsvRows } from '../utils/csv.js';
 import { formatNumber } from '../utils/format.js';
 
 // Series colour: categorical slot 1 of the reference palette.
@@ -47,10 +48,15 @@ function StatTile({ label, value }) {
   );
 }
 
-export default function AggregationPanel({ datasetId, category, region }) {
-  const [groupBy, setGroupBy] = useState('category');
-  const [metricValue, setMetricValue] = useState('totalValue');
-  const [view, setView] = useState('chart');
+export default function AggregationPanel({
+  datasetId,
+  category,
+  region,
+  groupBy,
+  metric: metricValue,
+  view,
+  onChange,
+}) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -95,7 +101,7 @@ export default function AggregationPanel({ datasetId, category, region }) {
         <div className="panel-controls">
           <label>
             Group by
-            <select value={groupBy} onChange={(event) => setGroupBy(event.target.value)}>
+            <select value={groupBy} onChange={(event) => onChange({ groupBy: event.target.value })}>
               {GROUP_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -106,7 +112,7 @@ export default function AggregationPanel({ datasetId, category, region }) {
 
           <label>
             Metric
-            <select value={metricValue} onChange={(event) => setMetricValue(event.target.value)}>
+            <select value={metricValue} onChange={(event) => onChange({ metric: event.target.value })}>
               {METRICS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -117,11 +123,24 @@ export default function AggregationPanel({ datasetId, category, region }) {
 
           <label>
             View
-            <select value={view} onChange={(event) => setView(event.target.value)}>
+            <select value={view} onChange={(event) => onChange({ view: event.target.value })}>
               <option value="chart">Chart</option>
               <option value="table">Table</option>
             </select>
           </label>
+
+          <button
+            type="button"
+            disabled={loading || rows.length === 0}
+            onClick={() =>
+              downloadCsv(
+                `dataset-${datasetId}-by-${groupBy}.csv`,
+                aggregationsToCsvRows(rows, groupLabel)
+              )
+            }
+          >
+            Download CSV
+          </button>
         </div>
       </div>
 

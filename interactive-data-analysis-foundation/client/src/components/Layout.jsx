@@ -19,6 +19,7 @@ export default function Layout() {
           <NavLink to="/" end>
             Datasets
           </NavLink>
+          <NavLink to="/analyses">Saved analyses</NavLink>
           <NavLink to="/benchmark">WRK benchmark</NavLink>
         </nav>
 

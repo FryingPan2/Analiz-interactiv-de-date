@@ -514,3 +514,57 @@ select {
   cursor: pointer;
   font-weight: 600;
 }
+
+/* ---------- Saved analyses and export (Etapa 4) ---------- */
+
+.save-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.save-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+  min-width: 240px;
+  font-size: 0.9rem;
+}
+
+.success-message {
+  padding: 0.75rem 1rem;
+  background: #e8f6ec;
+  color: #1c6b34;
+  border-radius: 8px;
+}
+
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.section-header h2 {
+  margin: 0.5rem 0;
+}
+
+.inline-check {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.row-actions button,
+.row-actions .button-link {
+  margin: 0;
+}

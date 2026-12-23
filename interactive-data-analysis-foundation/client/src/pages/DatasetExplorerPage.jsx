@@ -2,13 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import AggregationPanel from '../components/AggregationPanel.jsx';
 import Pagination from '../components/Pagination.jsx';
+import SaveAnalysisForm from '../components/SaveAnalysisForm.jsx';
 import {
   DEFAULT_QUERY,
+  GROUP_OPTIONS,
   PAGE_SIZES,
   SORT_FIELDS,
   fetchFilters,
+  buildExportUrl,
   fetchRecords,
 } from '../api/datasets.js';
+import { METRICS } from '../utils/aggregations.js';
 import { formatDateTime, formatNumber } from '../utils/format.js';
 
 const COLUMNS = [
@@ -34,6 +38,15 @@ function queryFromSearchParams(searchParams) {
       : DEFAULT_QUERY.sortOrder,
     category: searchParams.get('category') || '',
     region: searchParams.get('region') || '',
+    groupBy: GROUP_OPTIONS.some((option) => option.value === searchParams.get('groupBy'))
+      ? searchParams.get('groupBy')
+      : DEFAULT_QUERY.groupBy,
+    metric: METRICS.some((option) => option.value === searchParams.get('metric'))
+      ? searchParams.get('metric')
+      : DEFAULT_QUERY.metric,
+    view: ['chart', 'table'].includes(searchParams.get('view'))
+      ? searchParams.get('view')
+      : DEFAULT_QUERY.view,
   };
 }
 
@@ -169,9 +182,26 @@ export default function DatasetExplorerPage() {
         datasetId={datasetId}
         category={query.category}
         region={query.region}
+        groupBy={query.groupBy}
+        metric={query.metric}
+        view={query.view}
+        onChange={updateQuery}
       />
 
-      <h2>Records</h2>
+      <SaveAnalysisForm datasetId={datasetId} query={query} />
+
+      <div className="section-header">
+        <h2>Records</h2>
+        <a
+          className="button-link"
+          href={buildExportUrl(datasetId, {
+            category: query.category,
+            region: query.region,
+          })}
+        >
+          Export records (CSV)
+        </a>
+      </div>
 
       {error && (
         <p className="error-message" role="alert">

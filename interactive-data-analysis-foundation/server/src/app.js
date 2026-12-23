@@ -8,6 +8,7 @@ import connectSessionSequelize from 'connect-session-sequelize';
 import authRouter from './routes/auth.js';
 import adminRouter from './routes/admin.js';
 import datasetsRouter from './routes/datasets.js';
+import analysesRouter from './routes/analyses.js';
 
 import { sequelize } from './db.js';
 
@@ -68,6 +69,8 @@ app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 // Dataset endpoints
 app.use('/api/datasets', datasetsRouter);
+// Saved analyses
+app.use('/api/analyses', analysesRouter);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({

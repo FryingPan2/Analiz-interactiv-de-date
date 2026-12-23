@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildAggregationQuery, buildRecordsQuery } from './datasets.js';
+import {
+  buildAggregationQuery,
+  buildExportUrl,
+  buildRecordsQuery,
+} from './datasets.js';
 
 describe('buildRecordsQuery', () => {
   it('uses defaults and omits empty filters', () => {
@@ -53,5 +57,17 @@ describe('buildAggregationQuery', () => {
     expect(params.get('groupBy')).toBe('month');
     expect(params.get('category')).toBe('Food');
     expect(params.has('region')).toBe(false);
+  });
+});
+
+describe('buildExportUrl', () => {
+  it('points at the CSV endpoint', () => {
+    expect(buildExportUrl(3)).toBe('/api/datasets/3/export.csv');
+  });
+
+  it('carries the active filters', () => {
+    expect(buildExportUrl(3, { category: 'Food', region: 'North' })).toBe(
+      '/api/datasets/3/export.csv?category=Food&region=North'
+    );
   });
 });

@@ -61,6 +61,13 @@ const SavedAnalysis = sequelize.define(
     tableName: 'saved_analyses',
     timestamps: true,
     indexes: [
+      // Business invariant: a user cannot have two analyses with one name.
+      // Enforced by the database, not only by the API.
+      {
+        name: 'uniq_saved_analyses_owner_name',
+        unique: true,
+        fields: ['createdBy', 'name'],
+      },
       {
         fields: ['createdBy'],
       },

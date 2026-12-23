@@ -5,6 +5,7 @@ import BenchmarkPage from './pages/BenchmarkPage.jsx';
 import DatasetExplorerPage from './pages/DatasetExplorerPage.jsx';
 import DatasetsPage from './pages/DatasetsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import SavedAnalysesPage from './pages/SavedAnalysesPage.jsx';
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<DatasetsPage />} />
           <Route path="datasets/:datasetId" element={<DatasetExplorerPage />} />
+          <Route path="analyses" element={<SavedAnalysesPage />} />
           <Route path="benchmark" element={<BenchmarkPage />} />
         </Route>
       </Route>

@@ -4,7 +4,9 @@ import { Router } from 'express';
 import { Dataset, DataRecord } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
 
-import { fn, col, literal } from 'sequelize';
+import { fn, col, literal, Op } from 'sequelize';
+import { once } from 'node:events';
+import { toCsvLine } from '../services/csv.js';
 import { enrichRecord } from '../services/enrichmentService.js';
 
 const router = Router();
@@ -315,6 +317,105 @@ router.get('/:datasetId/values', requireAuth, async (req, res, next) => {
     return res.status(200).send(buffer);
   } catch (error) {
     next(error);
+  }
+});
+
+// Export the (filtered) records of a dataset as a CSV download.
+// Rows are read in batches ordered by id (keyset pagination) and written to
+// the response as they arrive, so memory use does not depend on dataset size.
+const EXPORT_BATCH_SIZE = 5000;
+
+router.get('/:datasetId/export.csv', requireAuth, async (req, res, next) => {
+  try {
+    const datasetId = Number(req.params.datasetId);
+
+    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Dataset ID must be a positive integer.',
+      });
+    }
+
+    const { category, region } = req.query;
+
+    if (
+      (category !== undefined && typeof category !== 'string') ||
+      (region !== undefined && typeof region !== 'string')
+    ) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Filters must be single text values.',
+      });
+    }
+
+    const dataset = await Dataset.findByPk(datasetId);
+
+    if (!dataset) {
+      return res.status(404).json({
+        error: 'Not Found',
+        message: 'Dataset was not found.',
+      });
+    }
+
+    const where = { datasetId };
+
+    if (category) {
+      where.category = category;
+    }
+
+    if (region) {
+      where.region = region;
+    }
+
+    res.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="dataset-${datasetId}-records.csv"`,
+      'Cache-Control': 'private, no-store',
+    });
+
+    res.write(toCsvLine(['id', 'timestamp', 'category', 'region', 'value']));
+
+    let lastId = 0;
+
+    while (!res.destroyed) {
+      const rows = await DataRecord.findAll({
+        attributes: ['id', 'timestamp', 'category', 'region', 'value'],
+        where: { ...where, id: { [Op.gt]: lastId } },
+        order: [['id', 'ASC']],
+        limit: EXPORT_BATCH_SIZE,
+      });
+
+      if (rows.length === 0) {
+        break;
+      }
+
+      const chunk = rows
+        .map((row) =>
+          toCsvLine([
+            row.id,
+            row.timestamp.toISOString(),
+            row.category,
+            row.region,
+            Number(row.value),
+          ])
+        )
+        .join('');
+
+      lastId = rows[rows.length - 1].id;
+
+      // Respect backpressure from slow clients.
+      if (!res.write(chunk)) {
+        await once(res, 'drain');
+      }
+    }
+
+    return res.end();
+  } catch (error) {
+    // After the first byte was sent a JSON error is no longer possible.
+    if (res.headersSent) {
+      return res.destroy(error);
+    }
+    return next(error);
   }
 });
 
