@@ -4,7 +4,7 @@ import { useAuth } from '../features/auth/AuthContext.jsx';
 // Only renders child routes for logged-in users.
 // This is a UX convenience; the server still enforces authorization.
 export default function ProtectedRoute() {
-  const { user, loading } = useAuth();
+  const { user, loading, loggedOut } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -12,7 +12,8 @@ export default function ProtectedRoute() {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    // After an explicit logout nobody should be sent back to the page they just left.
+    return <Navigate to="/login" replace state={loggedOut ? undefined : { from: location }} />;
   }
 
   return <Outlet />;

@@ -6,6 +6,8 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // True after an explicit logout, so the next login does not return to the previous page.
+  const [loggedOut, setLoggedOut] = useState(false);
 
   // Restore the session when the page is loaded or refreshed.
   useEffect(() => {
@@ -30,6 +32,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (username, password) => {
     const data = await authApi.login(username, password);
+    setLoggedOut(false);
     setUser(data.user);
     return data.user;
   }, []);
@@ -46,12 +49,13 @@ export function AuthProvider({ children }) {
     try {
       await authApi.logout();
     } finally {
+      setLoggedOut(true);
       setUser(null);
     }
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, loggedOut, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

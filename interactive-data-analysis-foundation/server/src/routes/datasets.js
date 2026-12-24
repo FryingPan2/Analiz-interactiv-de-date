@@ -12,6 +12,19 @@ import { enrichRecord } from '../services/enrichmentService.js';
 
 const router = Router();
 
+// Datasets are looked up by primary key before reading their records, so an unknown
+// id gives a clear 404 instead of an empty successful answer.
+async function datasetExists(datasetId) {
+  return (await Dataset.findByPk(datasetId, { attributes: ['id'] })) !== null;
+}
+
+function datasetNotFound(res) {
+  return res.status(404).json({
+    error: 'Not Found',
+    message: 'Dataset was not found.',
+  });
+}
+
 // Get all datasets available to the logged-in user.
 router.get('/', requireAuth, async (req, res, next) => {
   try {
@@ -44,7 +57,7 @@ router.get('/', requireAuth, async (req, res, next) => {
 //   try {
 //     const datasetId = Number(req.params.datasetId);
 
-//     if (!Number.isInteger(datasetId) || datasetId <= 0) {
+//     if (!Number.isSafeInteger(datasetId) || datasetId <= 0) {
 //       return res.status(400).json({
 //         error: 'Validation Error',
 //         message: 'Dataset ID must be a positive integer.',
@@ -98,7 +111,7 @@ router.get('/:datasetId/worker-data', requireAuth, async (req, res, next) => {
   try {
     const datasetId = Number(req.params.datasetId);
 
-    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+    if (!Number.isSafeInteger(datasetId) || datasetId <= 0) {
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Dataset ID must be a positive integer.',
@@ -195,11 +208,15 @@ router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
   try {
     const datasetId = Number(req.params.datasetId);
 
-    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+    if (!Number.isSafeInteger(datasetId) || datasetId <= 0) {
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Dataset ID must be a positive integer.',
       });
+    }
+
+    if (!(await datasetExists(datasetId))) {
+      return datasetNotFound(res);
     }
 
     const {
@@ -342,7 +359,7 @@ router.get('/:datasetId/values', requireAuth, async (req, res, next) => {
   try {
     const datasetId = Number(req.params.datasetId);
 
-    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+    if (!Number.isSafeInteger(datasetId) || datasetId <= 0) {
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Dataset ID must be a positive integer.',
@@ -414,7 +431,7 @@ router.get('/:datasetId/export.csv', requireAuth, async (req, res, next) => {
   try {
     const datasetId = Number(req.params.datasetId);
 
-    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+    if (!Number.isSafeInteger(datasetId) || datasetId <= 0) {
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Dataset ID must be a positive integer.',
@@ -509,11 +526,15 @@ router.get('/:datasetId/filters', requireAuth, async (req, res, next) => {
   try {
     const datasetId = Number(req.params.datasetId);
 
-    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+    if (!Number.isSafeInteger(datasetId) || datasetId <= 0) {
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Dataset ID must be a positive integer.',
       });
+    }
+
+    if (!(await datasetExists(datasetId))) {
+      return datasetNotFound(res);
     }
 
     const [categoryRows, regionRows] = await Promise.all([
@@ -556,11 +577,15 @@ router.get('/:datasetId/aggregations', requireAuth, async (req, res, next) => {
   try {
     const datasetId = Number(req.params.datasetId);
 
-    if (!Number.isInteger(datasetId) || datasetId <= 0) {
+    if (!Number.isSafeInteger(datasetId) || datasetId <= 0) {
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Dataset ID must be a positive integer.',
       });
+    }
+
+    if (!(await datasetExists(datasetId))) {
+      return datasetNotFound(res);
     }
 
     const { groupBy = 'category', category, region } = req.query;

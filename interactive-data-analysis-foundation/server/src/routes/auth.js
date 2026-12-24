@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { User } from '../models/index.js';
 import { requireAuth } from '../middleware/auth.js';
+import { loginLimiter, registerLimiter } from '../middleware/rateLimit.js';
 
 const router = Router();
 
@@ -20,7 +21,7 @@ const loginSchema = z.object({
 });
 
 // Register a new analyst account.
-router.post('/register', async (req, res, next) => {
+router.post('/register', registerLimiter, async (req, res, next) => {
   try {
     const validation = registerSchema.safeParse(req.body);
 
@@ -86,7 +87,7 @@ router.post('/register', async (req, res, next) => {
 });
 
 // Log in with username and password.
-router.post('/login', async (req, res, next) => {
+router.post('/login', loginLimiter, async (req, res, next) => {
   try {
     const validation = loginSchema.safeParse(req.body);
 

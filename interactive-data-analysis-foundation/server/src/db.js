@@ -12,10 +12,13 @@ const databaseFile = isTestEnvironment
   ? '../data/test-database.sqlite'
   : '../data/database.sqlite';
 
-// The DBP benchmark runs on a private copy of the database (see
-// src/benchmarks/dbp.js). The variable has no effect unless it is set.
-const storage = process.env.BENCHMARK_DATABASE
-  ? path.resolve(process.env.BENCHMARK_DATABASE)
+// DATABASE_FILE selects another SQLite file (used by the end-to-end tests);
+// BENCHMARK_DATABASE does the same for the DBP benchmark (src/benchmarks/dbp.js).
+// Neither has any effect unless it is set.
+const overrideFile = process.env.DATABASE_FILE || process.env.BENCHMARK_DATABASE;
+
+const storage = overrideFile
+  ? path.resolve(overrideFile)
   : path.resolve(currentDirectory, databaseFile);
 
 export const sequelize = new Sequelize({

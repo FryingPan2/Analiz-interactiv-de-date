@@ -30,9 +30,11 @@ Add the server, client, schema, seed, tests, and documentation incrementally.
 
 - `npm run dev` — frontend and backend development servers
 - `npm run build` — production frontend build
-- `npm test` — unit and integration test suites (after tests are added)
-- `npm run test:e2e` — Playwright end-to-end tests
-- `npm run coverage` — backend coverage
+- `npm test` — backend and client unit and integration tests
+- `npm run test:e2e` — Playwright end-to-end tests (first time: `npx playwright install chromium`;
+  uses its own ports and database, see `docs/testing.md`)
+- `npm run coverage` — backend coverage (fails below 70 % statements / 60 % branches)
+- `npm run bench:dbp` — DBP query benchmark
 - `npm run load` — k6 baseline load test
 - `npm run lint` — lint JavaScript
 - `npm run format` — format files
