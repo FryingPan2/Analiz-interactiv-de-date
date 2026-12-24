@@ -187,6 +187,11 @@ async function runCampaign() {
 
   fs.mkdirSync(resultsDirectory, { recursive: true });
 
+  // A complete campaign starts with an empty resource file; a partial one (--only) adds to it.
+  if (!requested) {
+    fs.rmSync(monitorFile, { force: true });
+  }
+
   const server = startServer();
   const stopServer = () => server.kill();
   process.on('SIGINT', () => {
@@ -226,10 +231,24 @@ async function runCampaign() {
     stopServer();
   }
 
+  // With --only the new runs replace runs of the same name and the others are kept.
+  const previous = fs.existsSync(metaFile) ? JSON.parse(fs.readFileSync(metaFile, 'utf8')) : { runs: [] };
+  const finished = runs.map(({ name, kind, level, exitCode, summaryFile, finishedAt }) => ({
+    name,
+    kind,
+    level,
+    exitCode,
+    summaryFile: path.basename(summaryFile),
+    finishedAt,
+  }));
+  const kept = (requested ? previous.runs : []).filter((run) => !finished.some((entry) => entry.name === run.name));
+  const order = ['low', 'medium', 'high', 'saturation'];
+
   fs.writeFileSync(
     metaFile,
     JSON.stringify(
       {
+        ...(requested ? previous : {}),
         generatedAt: new Date().toISOString(),
         smoke,
         k6: version,
@@ -237,14 +256,7 @@ async function runCampaign() {
         port: PORT,
         saturationSteps: SATURATION_STEPS,
         saturationStepSeconds: SATURATION_STEP_SECONDS,
-        runs: runs.map(({ name, kind, level, exitCode, summaryFile, finishedAt }) => ({
-          name,
-          kind,
-          level,
-          exitCode,
-          summaryFile: path.basename(summaryFile),
-          finishedAt,
-        })),
+        runs: [...kept, ...finished].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)),
       },
       null,
       2
@@ -418,6 +430,17 @@ function saturationSection(run, samples) {
         `${duration ? ms(duration.max) : 'n/a'} | ${failed ? percent(failed.rate) : 'n/a'} | ` +
         `${window ? `${ms(window.cpuAverage)} / ${ms(window.cpuMaximum)}` : 'n/a'} | ${window ? ms(window.delayP99) : 'n/a'} | ` +
         `${window ? ms(window.systemAverage) : 'n/a'} | ${healthy ? 'yes' : 'no'} |`
+    );
+  }
+
+  // A run in which (nearly) everything failed measured the failure, not the capacity.
+  const stepErrors = Array.from({ length: stepCount }, (_, index) => values(summary, `http_req_failed{step:s${index + 1}}`));
+  if (stepCount > 0 && stepErrors.every((entry) => entry && entry.rate > 0.5)) {
+    lines.push('');
+    lines.push(
+      '> **Invalid experiment:** more than half of the requests failed in every step, and fast. ' +
+        'That points to a setup problem (for example, requests answered 401 because the session was not accepted), ' +
+        'not to saturation. Do not use these numbers.'
     );
   }
 

@@ -1,17 +1,18 @@
 {
-  "generatedAt": "2026-12-24T01:20:26.359Z",
+  "generatedAt": "2026-12-24T01:41:41.787Z",
   "smoke": false,
   "k6": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
   "datasetRecords": 100000,
   "port": "3200",
   "saturationSteps": [
-    10,
     20,
     40,
     80,
-    120,
     160,
-    240
+    240,
+    320,
+    480,
+    640
   ],
   "saturationStepSeconds": 30,
   "runs": [
@@ -44,7 +45,7 @@
       "kind": "saturation",
       "exitCode": 0,
       "summaryFile": "saturation-summary.json",
-      "finishedAt": 1798075211353
+      "finishedAt": 1798076486775
     }
   ]
 }

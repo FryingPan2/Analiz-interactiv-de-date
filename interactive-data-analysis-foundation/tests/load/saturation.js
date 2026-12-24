@@ -64,13 +64,9 @@ export function setup() {
   return prepare();
 }
 
-let sessionReady = false;
-
 export default function (data) {
-  if (!sessionReady) {
-    useSharedSession(data);
-    sessionReady = true;
-  }
+  // k6 empties the cookie jar of a VU after every iteration, so the shared session is set each time.
+  useSharedSession(data);
 
   const elapsedMs = exec.instance.currentTestRunDuration;
   const stepIndex = Math.min(steps.length - 1, Math.floor(elapsedMs / (stepSeconds * 1000)));

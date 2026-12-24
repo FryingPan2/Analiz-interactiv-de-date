@@ -29,10 +29,14 @@ function systemTimes() {
 }
 
 if (file) {
-  fs.writeFileSync(
-    file,
-    'timestamp_ms,process_cpu_percent,rss_mb,heap_used_mb,event_loop_delay_mean_ms,event_loop_delay_p99_ms,event_loop_delay_max_ms,system_cpu_percent\n'
-  );
+  // Appends when the file exists, so that runs made on different days or with --only
+  // keep their resource figures (the runner deletes the file before a complete campaign).
+  if (!fs.existsSync(file)) {
+    fs.writeFileSync(
+      file,
+      'timestamp_ms,process_cpu_percent,rss_mb,heap_used_mb,event_loop_delay_mean_ms,event_loop_delay_p99_ms,event_loop_delay_max_ms,system_cpu_percent\n'
+    );
+  }
 
   const delay = monitorEventLoopDelay({ resolution: RESOLUTION_MS });
   delay.enable();

@@ -38,7 +38,7 @@ during the run; the load generator and the server share the same CPU.
 
 ```text
 npm run load:smoke        # about 2 minutes: every script for a few seconds, to check that it all works
-npm run load              # about 12 minutes: three levels and the saturation experiment
+npm run load              # about 13 minutes: three levels and the saturation experiment
 node tests/load/run.js --only=high          # only some runs (low, medium, high, saturation)
 node tests/load/run.js --report-only        # rebuild the report from the saved results
 ```
@@ -53,7 +53,7 @@ raw results stay in `tests/load/results/`. It uses the seeded development databa
 | `tests/load/profile.js` | Levels, objectives, operation weights (one place, read by k6 and by the runner) |
 | `tests/load/common.js` | Requests, the weighted operations, thresholds, summary |
 | `tests/load/workload.js` | The three levels: 5 virtual users for 1 min, 25 for 2 min, 50 for 3 min; one iteration is one user session (log in, list, filter, page, statistics, with think time) |
-| `tests/load/saturation.js` | Saturation: the request rate is raised in steps (10, 20, 40, 80, 120, 160, 240 requests per second, 30 s each) in an open model, so the queue grows when the server cannot keep up |
+| `tests/load/saturation.js` | Saturation: the request rate is raised in steps (20, 40, 80, 160, 240, 320, 480, 640 requests per second, 30 s each) in an open model, so the queue grows when the server cannot keep up |
 | `tests/load/monitor-preload.js` | Resource sampler loaded into the server process |
 | `tests/load/run.js` | Runs everything and generates the report |
 

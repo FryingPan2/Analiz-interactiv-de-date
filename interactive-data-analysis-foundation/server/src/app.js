@@ -26,7 +26,7 @@ app.use(
 );
 
 app.use(express.json({ limit: '1mb' }));
-app.use(pinoHttp());
+app.use(pinoHttp({ level: process.env.HTTP_LOG_LEVEL || 'info' }));
 
 // Store login sessions in SQLite.
 const SequelizeStore = connectSessionSequelize(session.Store);
@@ -36,6 +36,9 @@ const sessionStore = new SequelizeStore({
   tableName: 'sessions',
   expiration: 24 * 60 * 60 * 1000,
   checkExpirationInterval: 15 * 60 * 1000,
+  // Optional experiment (see docs/capacity.md): skip the per-request UPDATE
+  // that refreshes the session expiry. Default keeps the sliding refresh.
+  disableTouch: process.env.SESSION_DISABLE_TOUCH === 'true',
 });
 
 const sessionSecret =

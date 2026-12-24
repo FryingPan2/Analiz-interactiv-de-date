@@ -54,6 +54,6 @@ export const SESSION = {
 };
 
 export const SATURATION = {
-  defaultSteps: [10, 20, 40, 80, 120, 160, 240], // requests per second
+  defaultSteps: [20, 40, 80, 160, 240, 320, 480, 640], // requests per second
   defaultStepSeconds: 30,
 };
