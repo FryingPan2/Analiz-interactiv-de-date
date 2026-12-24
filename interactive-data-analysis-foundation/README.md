@@ -35,7 +35,7 @@ Add the server, client, schema, seed, tests, and documentation incrementally.
   uses its own ports and database, see `docs/testing.md`)
 - `npm run coverage` — backend coverage (fails below 70 % statements / 60 % branches)
 - `npm run bench:dbp` — DBP query benchmark
-- `npm run load` — k6 baseline load test
+- `npm run load` — k6 load test: three levels and the saturation experiment (needs k6; `npm run load:smoke` is a 2-minute check)
 - `npm run lint` — lint JavaScript
 - `npm run format` — format files
 

@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-12-24T01:20:26.359Z",
+  "smoke": false,
+  "k6": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+  "datasetRecords": 100000,
+  "port": "3200",
+  "saturationSteps": [
+    10,
+    20,
+    40,
+    80,
+    120,
+    160,
+    240
+  ],
+  "saturationStepSeconds": 30,
+  "runs": [
+    {
+      "name": "low",
+      "kind": "level",
+      "level": "low",
+      "exitCode": 0,
+      "summaryFile": "low-summary.json",
+      "finishedAt": 1798074640062
+    },
+    {
+      "name": "medium",
+      "kind": "level",
+      "level": "medium",
+      "exitCode": 0,
+      "summaryFile": "medium-summary.json",
+      "finishedAt": 1798074782911
+    },
+    {
+      "name": "high",
+      "kind": "level",
+      "level": "high",
+      "exitCode": 0,
+      "summaryFile": "high-summary.json",
+      "finishedAt": 1798074985632
+    },
+    {
+      "name": "saturation",
+      "kind": "saturation",
+      "exitCode": 0,
+      "summaryFile": "saturation-summary.json",
+      "finishedAt": 1798075211353
+    }
+  ]
+}

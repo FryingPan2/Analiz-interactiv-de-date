@@ -16,8 +16,9 @@
     "coverage": "npm run coverage --workspace server",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "load": "k6 run tests/load/baseline.js",
-    "bench:dbp": "npm run bench:dbp --workspace server"
+    "load": "node tests/load/run.js",
+    "bench:dbp": "npm run bench:dbp --workspace server",
+    "load:smoke": "node tests/load/run.js --smoke"
   },
   "devDependencies": {
     "@eslint/js": "^9.35.0",

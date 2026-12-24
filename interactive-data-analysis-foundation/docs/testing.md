@@ -8,8 +8,9 @@ The project is tested on four levels. Every level runs from the repository root.
 | Backend integration | Vitest + Supertest | `npm test` | The real Express app with a real (separate) SQLite database: authentication, authorization, validation, persistence, invariants |
 | Coverage | Vitest + V8 | `npm run coverage` | Statement and branch coverage of the backend, with thresholds |
 | End-to-end | Playwright | `npm run test:e2e` | The complete application in a real browser: login, exploration, charts, saved analyses, CSV export, permissions |
+| Load and capacity | k6 | `npm run load` | Latency, throughput and errors at 5, 25 and 50 virtual users, and the point where the application saturates |
 
-Load testing is described in `docs/capacity.md`; the WRK and DBP experiments are described in
+The load test is described below and its results in `docs/capacity.md`; the WRK and DBP experiments are described in
 `docs/packages/WRK.md`, `docs/packages/DBP.md` and their result files.
 
 ## Running the tests
@@ -28,6 +29,36 @@ The end-to-end command starts its own API (port 3100) and web server (port 5183)
 database `server/data/e2e-database.sqlite`, which is deleted and recreated on every run. It never
 touches the development database and does not need `npm run dev` to be running. The seeder refuses
 to run unless `DATABASE_FILE` contains `e2e`.
+
+## Load tests
+
+Tool: [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) (Windows: `winget install k6`, then open a new terminal).
+Close `npm run dev` and other heavy programs first, keep the laptop plugged in, and do not use the computer
+during the run; the load generator and the server share the same CPU.
+
+```text
+npm run load:smoke        # about 2 minutes: every script for a few seconds, to check that it all works
+npm run load              # about 12 minutes: three levels and the saturation experiment
+node tests/load/run.js --only=high          # only some runs (low, medium, high, saturation)
+node tests/load/run.js --report-only        # rebuild the report from the saved results
+```
+
+`npm run load` starts its own server on port 3200 with a monitor inside the process (CPU, memory,
+event-loop delay, one sample per second), runs k6 for each scenario and writes `docs/load-test-output.md`;
+raw results stay in `tests/load/results/`. It uses the seeded development database and only reads data
+(plus one extra user, `load_test_user`, created on first run).
+
+| File | Purpose |
+|---|---|
+| `tests/load/profile.js` | Levels, objectives, operation weights (one place, read by k6 and by the runner) |
+| `tests/load/common.js` | Requests, the weighted operations, thresholds, summary |
+| `tests/load/workload.js` | The three levels: 5 virtual users for 1 min, 25 for 2 min, 50 for 3 min; one iteration is one user session (log in, list, filter, page, statistics, with think time) |
+| `tests/load/saturation.js` | Saturation: the request rate is raised in steps (10, 20, 40, 80, 120, 160, 240 requests per second, 30 s each) in an open model, so the queue grows when the server cannot keep up |
+| `tests/load/monitor-preload.js` | Resource sampler loaded into the server process |
+| `tests/load/run.js` | Runs everything and generates the report |
+
+The objectives are stated by the team (the topic sheet gives none): error rate below 1 %, p95 below 500 ms
+for listing, filtering and paging, 1,000 ms for aggregations and 1,500 ms for login.
 
 ## Test databases
 
