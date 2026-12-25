@@ -1,27 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchDatasets } from '../api/datasets.js';
+import { useAuth } from '../features/auth/AuthContext.jsx';
+import DatasetAdminControls from '../components/DatasetAdminControls.jsx';
+import NewDatasetForm from '../components/NewDatasetForm.jsx';
 import { formatDateTime, formatNumber } from '../utils/format.js';
 
 export default function DatasetsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [datasets, setDatasets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const load = useCallback(async (signal) => {
+    try {
+      const data = await fetchDatasets(signal);
+      setDatasets(data.datasets);
+      setError('');
+    } catch (fetchError) {
+      if (fetchError.name !== 'AbortError') setError(fetchError.message);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
-
-    fetchDatasets(controller.signal)
-      .then((data) => setDatasets(data.datasets))
-      .catch((fetchError) => {
-        if (fetchError.name !== 'AbortError') setError(fetchError.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-
+    load(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [load]);
+
+  const reload = useCallback(() => load(), [load]);
 
   if (loading) return <p className="status-message">Loading datasets…</p>;
 
@@ -36,6 +46,8 @@ export default function DatasetsPage() {
   return (
     <section>
       <h1>Datasets</h1>
+
+      {isAdmin && <NewDatasetForm onCreated={reload} />}
 
       {datasets.length === 0 ? (
         <p className="status-message">
@@ -59,6 +71,7 @@ export default function DatasetsPage() {
               <Link className="button-link" to={`/datasets/${dataset.id}`}>
                 Explore
               </Link>
+              {isAdmin && <DatasetAdminControls dataset={dataset} onChanged={reload} />}
             </article>
           ))}
         </div>

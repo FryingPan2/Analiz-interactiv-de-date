@@ -9,6 +9,7 @@ import { fn, col, literal, Op } from 'sequelize';
 import { once } from 'node:events';
 import { toCsvLine } from '../services/csv.js';
 import { enrichRecord } from '../services/enrichmentService.js';
+import { allowedTransitions } from '../services/datasetLifecycle.js';
 
 const router = Router();
 
@@ -43,7 +44,10 @@ router.get('/', requireAuth, async (req, res, next) => {
 
     return res.status(200).json({
       count: datasets.length,
-      datasets,
+      datasets: datasets.map((dataset) => ({
+        ...dataset.toJSON(),
+        allowedTransitions: allowedTransitions(dataset.status),
+      })),
     });
   } catch (error) {
     next(error);

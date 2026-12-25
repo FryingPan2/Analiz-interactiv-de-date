@@ -568,3 +568,49 @@ select {
 .row-actions .button-link {
   margin: 0;
 }
+
+/* Administrator dataset controls */
+.admin-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  border-top: 1px solid #d9dee8;
+  padding-top: 0.5rem;
+}
+
+.admin-controls button {
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.admin-controls .error-message {
+  flex-basis: 100%;
+  margin: 0.25rem 0 0;
+}
+
+button.danger {
+  background: #b3261e;
+}
+
+button.danger:hover:not(:disabled) {
+  background: #8c1d18;
+}
+
+.new-dataset-form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+  margin-bottom: 1rem;
+}
+
+.new-dataset-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.new-dataset-form button {
+  justify-self: start;
+  margin: 0;
+}

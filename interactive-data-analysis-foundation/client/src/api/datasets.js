@@ -126,3 +126,30 @@ export function buildExportUrl(datasetId, { category, region } = {}) {
 
   return `/api/datasets/${datasetId}/export.csv${query ? `?${query}` : ''}`;
 }
+
+// ---- Dataset lifecycle (administrator) ----
+
+export function createDataset({ name, description }) {
+  return apiFetch('/datasets', {
+    method: 'POST',
+    body: { name, ...(description ? { description } : {}), source: 'manual' },
+  });
+}
+
+export function addRecords(datasetId, records) {
+  return apiFetch(`/datasets/${datasetId}/records`, {
+    method: 'POST',
+    body: { records },
+  });
+}
+
+export function changeDatasetStatus(datasetId, status) {
+  return apiFetch(`/datasets/${datasetId}/status`, {
+    method: 'PATCH',
+    body: { status },
+  });
+}
+
+export function deleteDataset(datasetId) {
+  return apiFetch(`/datasets/${datasetId}`, { method: 'DELETE' });
+}

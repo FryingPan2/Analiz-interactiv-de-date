@@ -81,6 +81,12 @@ for listing, filtering and paging, 1,000 ms for aggregations and 1,500 ms for lo
   direction, with offset and with cursor, even with many equal values (`pagination.test.js`).
 - CSV export neutralises spreadsheet formulas and streams large datasets in batches (`csv*.test.js`).
 - The index migration replaces the old indexes and is repeatable (`indexMigration.test.js`).
+- Dataset lifecycle (`datasetLifecycle.test.js`, E2E): `pending → processing → ready | failed`, `failed → pending`,
+  `ready` is terminal. The server refuses illegal transitions (409 with the allowed ones), processing an empty
+  dataset, adding records outside `pending`, and deleting a dataset that is `processing`. `recordCount` is taken
+  from the real rows when a dataset becomes ready. Two concurrent identical transitions: exactly one succeeds.
+  Only administrators may write (analysts get 403), and unknown fields such as `status` or `createdBy` in the
+  create request are rejected (mass assignment).
 
 ### Authentication, authorization and security (`auth*.test.js`, `security.test.js`, `rateLimit.test.js`)
 
@@ -108,6 +114,7 @@ See `docs/security.md` for the policy. The tests check that:
 |---|---|
 | `auth.spec.js` | anonymous visitor redirected to login; wrong password; login, user badge and logout; session survives reload; registration and duplicate username |
 | `analysis-workflow.spec.js` | dataset list; server-side paging; sorting and filtering; aggregation tiles, chart and table match the data; save, reopen (configuration restored) and delete an analysis, duplicate name refused; CSV export content |
+| `dataset-lifecycle.spec.js` | administrator creates a dataset, an empty one cannot be processed, loads sample records, processes it, cannot delete it while processing, marks it ready and explores it; an analyst sees no controls and the API refuses; administrator deletes it |
 | `permissions.spec.js` | another analyst's analysis invisible to an analyst (UI and API), "all users" option only for the administrator, administrator deletes it; API without a session refused |
 
 ## Coverage
@@ -117,12 +124,12 @@ if statements fall below 70 % or branches below 60 %.
 
 | Metric | Result | Required |
 |---|---:|---:|
-| Statements | 97.1 % (437 / 450) | 70 % |
-| Branches | 92.7 % (279 / 301) | 60 % |
-| Functions | 100 % (55 / 55) | — |
-| Lines | 97.1 % (431 / 444) | — |
+| Statements | 96.1 % | 70 % |
+| Branches | 93.0 % | 60 % |
+| Functions | 97.4 % | — |
+| Lines | 96.2 % | — |
 
-Test count at the time of writing: 177 backend tests in 14 files and 52 client tests in 9 files, plus 13 end-to-end tests.
+Test count at the time of writing: 214 backend tests in 15 files and 54 client tests in 10 files, plus 14 end-to-end tests.
 
 ### Exclusions (deliberate)
 
