@@ -1,8 +1,9 @@
 # Capacity Estimate
 
 This document turns the load-test measurements (`docs/load-test-output.md`) into a
-capacity statement for the Interactive Data Analysis platform. Method and traffic
-model are in `docs/workload-design.md`; scripts are in `tests/load/`.
+capacity statement for the Interactive Data Analysis platform. The three load levels
+are defined in `docs/workload-design.md` (section 6); the traffic mix, objectives and session model are in
+`docs/load-test-output.md` and `tests/load/profile.js`; scripts are in `tests/load/`.
 
 ## 1. What was measured
 
