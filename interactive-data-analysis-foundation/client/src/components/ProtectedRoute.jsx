@@ -13,7 +13,13 @@ export default function ProtectedRoute() {
 
   if (!user) {
     // After an explicit logout nobody should be sent back to the page they just left.
-    return <Navigate to="/login" replace state={loggedOut ? undefined : { from: location }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={loggedOut ? undefined : { from: location }}
+      />
+    );
   }
 
   return <Outlet />;

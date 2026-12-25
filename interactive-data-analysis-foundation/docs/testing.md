@@ -112,7 +112,7 @@ See `docs/security.md` for the policy. The tests check that:
 
 | File | Scenarios |
 |---|---|
-| `auth.spec.js` | anonymous visitor redirected to login; wrong password; login, user badge and logout; session survives reload; registration and duplicate username |
+| `auth.spec.js` | anonymous visitor redirected to login; wrong password; login, user badge and logout; after logout the next login starts on the datasets page, not on the page that was left; session survives reload; registration and duplicate username |
 | `analysis-workflow.spec.js` | dataset list; server-side paging; sorting and filtering; aggregation tiles, chart and table match the data; save, reopen (configuration restored) and delete an analysis, duplicate name refused; CSV export content |
 | `dataset-lifecycle.spec.js` | administrator creates a dataset, an empty one cannot be processed, loads sample records, processes it, cannot delete it while processing, marks it ready and explores it; an analyst sees no controls and the API refuses; administrator deletes it |
 | `permissions.spec.js` | another analyst's analysis invisible to an analyst (UI and API), "all users" option only for the administrator, administrator deletes it; API without a session refused |
@@ -129,7 +129,7 @@ if statements fall below 70 % or branches below 60 %.
 | Functions | 97.4 % | — |
 | Lines | 96.2 % | — |
 
-Test count at the time of writing: 214 backend tests in 15 files and 54 client tests in 10 files, plus 14 end-to-end tests.
+Test count at the time of writing: 214 backend tests in 15 files and 54 client tests in 10 files, plus 15 end-to-end tests.
 
 ### Exclusions (deliberate)
 

@@ -31,6 +31,18 @@ test.describe('Authentication', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
+  test('after logout the next login starts on the datasets page, not on the page that was left', async ({ page }) => {
+    await loginAndWait(page, 'analyst');
+    await page.getByRole('link', { name: 'Saved analyses' }).click();
+    await expect(page.getByRole('heading', { name: 'Saved analyses' })).toBeVisible();
+
+    await logout(page);
+
+    // The same account and another one must both land on the start page.
+    await loginAndWait(page, 'other');
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   test('keeps the user logged in after a page reload', async ({ page }) => {
     await loginAndWait(page, 'analyst');
     await page.reload();
