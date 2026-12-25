@@ -72,3 +72,9 @@ The browser receives one page at a time (at most 100 rows).
   next lever would be caching, which belongs to a different package.
 - The indexes make bulk writes slower (see ADR-002); the application is read-heavy.
 - Timings depend on the machine; compare states with each other, not with other computers.
+
+## Under load
+
+The indexes keep single queries fast (6-27 ms at p50 for reads on 100,000 rows at 5-25 virtual users), but the
+service as a whole is limited by one Node.js process and one SQLite connection: about 40 requests per second
+sustained, about 80 at saturation. See [capacity.md](../capacity.md).

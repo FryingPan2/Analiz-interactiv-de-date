@@ -18,8 +18,9 @@ The application will use JavaScript ES modules, Node.js, Express, React, Vite, S
 
 ### Administrator
 - Perform all Analyst actions.
-- Manage users and datasets.
-- View administrative information.
+- Create, load, process and delete datasets (lifecycle in `docs/architecture.md`, section 5).
+- List and delete any user's saved analyses.
+- Administrator accounts are created by the seeder; there is no user-management screen.
 
 ## 3. Functional Requirements
 
@@ -31,8 +32,9 @@ The application will use JavaScript ES modules, Node.js, Express, React, Vite, S
 
 ### FR-02: Dataset Management
 - Users can view available datasets.
-- Administrators can create, update, and delete datasets.
+- Administrators can create, load, change the state of, and delete datasets.
 - Each dataset contains metadata and associated data records.
+- A dataset moves through the states `pending`, `processing`, `ready` and `failed` under explicit rules (a dataset without records cannot be processed; a processing dataset cannot be deleted; `ready` is final). The rules are enforced by the server.
 
 ### FR-03: Data Exploration
 - Users can browse records.
@@ -187,3 +189,24 @@ The architecture must follow the assignment's requirement for exactly two archit
 - End-to-end tests.
 - Load and capacity tests.
 - Final documentation and demonstration.
+
+## 11. Implementation status
+
+All mandatory requirements are implemented. "Evidence" names the tests or documents that show it.
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| FR-01 Authentication and roles | done | `auth*.test.js`, `security.test.js`, `docs/security.md` |
+| FR-02 Dataset management | done (read for all, lifecycle for administrators) | `datasetLifecycle.test.js`, `dataset-lifecycle.spec.js` |
+| FR-03 Exploration: filter, sort, paginate on the server | done | `pagination.test.js`, `analysis-workflow.spec.js` |
+| FR-04 Analysis: count, sum, average, minimum, maximum, standard deviation, charts | done; aggregations in SQL, statistics in the WRK analysis | `datasets.test.js`, `analysisCore.test.js` |
+| FR-05 WRK | done | ADR-001, `docs/wrk-benchmark-results.md`, `docs/packages/WRK.md` |
+| FR-06 DBP | done | ADR-002, `docs/dbp-optimization-results.md`, `docs/dbp-benchmark-output.md`, `docs/packages/DBP.md` |
+| FR-07 Saving and exporting | done (saved analyses; CSV export of records from the server and of aggregation results from the browser) | `analyses.test.js`, `csvExport.test.js`, E2E |
+| FR-08 External integration or simulator | done (enrichment simulator with success, failure and timeout) | `enrichment*.test.js`, `docs/architecture.md` section 7 |
+| Backend coverage 70 % / 60 % | 96.1 % / 93.0 % | `docs/testing.md` |
+| Load test at 5, 25 and 50 users + saturation | done | `docs/load-test-output.md`, `docs/capacity.md` |
+| End-to-end tests | 14 tests | `tests/e2e`, `docs/testing.md` |
+
+Limits that are accepted and documented: no user-management screens, no CSRF token (`docs/security.md`),
+no OWASP ZAP scan (that package is not part of this project), and the session store shares the SQLite file with the data.

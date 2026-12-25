@@ -22,6 +22,8 @@ The tests are listed in `docs/testing.md`.
 - Object-level rules: saved analyses belong to their creator. Another analyst receives 404 (not 403, so
   the existence of the object is not revealed); an administrator can list (`scope=all`) and delete any
   analysis but cannot edit someone else's.
+- Dataset writes (create, load records, change state, delete) need the administrator role; analysts get 403 and
+  unknown fields such as `status` or `createdBy` in these bodies are rejected (`datasetLifecycle.test.js`).
 - Datasets are a **shared catalogue**: every logged-in user can read every dataset. This is a documented
   decision: the datasets are reference data shared by the whole team, and the analysts' own work is kept
   in saved analyses, which are private.

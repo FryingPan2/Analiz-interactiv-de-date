@@ -1,203 +1,143 @@
 # Architecture
-# System Architecture
-## Interactive Data Analysis Platform
 
-### 1. Architecture Overview
+Interactive Data Analysis Platform: users explore large datasets, filter and aggregate them,
+chart the results, save analyses and export data. This page describes the system as built.
+Decisions for the two architectural packages are in `docs/adr/`.
 
-The application uses a three-layer architecture:
+## 1. Overview
 
-1. Presentation Layer — React frontend.
-2. Application Layer — Node.js and Express REST API.
-3. Data Layer — SQLite relational database managed through Sequelize.
+```
+Browser                                     Server (one Node.js process)           Disk
+┌──────────────────────────────┐   JSON    ┌───────────────────────────────┐      ┌──────────────┐
+│ React SPA (Vite)             │ ────────▶ │ Express 5 REST API            │ ───▶ │ SQLite file  │
+│  pages, charts (Recharts)    │  /api/*   │  helmet, CORS, rate limit,    │      │  users       │
+│  ┌────────────────────────┐  │  cookie   │  sessions, zod validation     │      │  datasets    │
+│  │ Web Worker (WRK)       │  │ ◀──────── │ Sequelize models + raw SQL    │      │  data_records│
+│  │  statistics, bootstrap │  │           │  for aggregations/keyset      │      │  saved_      │
+│  └────────────────────────┘  │           └───────────────────────────────┘      │   analyses   │
+└──────────────────────────────┘                                                    │  sessions    │
+                                                                                    └──────────────┘
+```
 
-The frontend communicates with the backend through HTTP requests using JSON. The backend validates requests, enforces authentication and permissions, executes business logic and accesses the database.
-
-### 2. Technology Stack
-
-| Component | Technology |
-|---|---|
-| Frontend | React 19 |
-| Build tool | Vite |
-| Backend | Node.js LTS |
-| API framework | Express |
-| Database | SQLite |
-| ORM | Sequelize 6 |
-| Authentication | Express Session and bcrypt |
-| Validation | Zod |
-| Charts | Recharts |
-| Background computation | Web Workers |
-| Unit and integration tests | Vitest and Supertest |
-| End-to-end tests | Playwright |
-| Load testing | k6 |
-
-### 3. System Components
-
-#### Frontend
-- Authentication pages.
-- Main dashboard.
-- Dataset explorer.
-- Data analysis interface.
-- Performance testing interface.
-- Administration interface.
-
-#### Backend
-- Authentication and authorization.
-- Dataset management.
-- Record search and filtering.
-- Statistical analysis services.
-- Query optimization services.
-- Export services.
-- Input validation and error handling.
-
-#### Database
-- Users
-- Datasets
-- DataRecords
-- SavedAnalyses
-- Sessions
-
-### 4. API Boundaries
-
-The frontend must communicate with the backend through REST endpoints.
-
-| Method | Endpoint | Purpose |
+| Layer | Technology | Code |
 |---|---|---|
-| POST | /api/auth/register | Register a user |
-| POST | /api/auth/login | Authenticate |
-| POST | /api/auth/logout | End session |
-| GET | /api/auth/me | Current user |
-| GET | /api/datasets | List datasets |
-| POST | /api/datasets | Create dataset |
-| GET | /api/datasets/:id | Dataset details |
-| DELETE | /api/datasets/:id | Delete dataset |
-| GET | /api/datasets/:id/records | Paginated records |
-| GET | /api/datasets/:id/stats | Dataset statistics |
-| POST | /api/analyses | Save an analysis |
-| GET | /api/analyses | List saved analyses |
-| GET | /api/analyses/:id | Analysis details |
-| GET | /api/datasets/:id/export | Export CSV |
+| Presentation | React 19, React Router 7, Recharts, Papa Parse, Vite 7 | `client/src` |
+| Application | Node.js, Express 5, zod, express-session, bcrypt, helmet, pino-http | `server/src` |
+| Data | SQLite through Sequelize 6 (one file, one connection) | `server/src/models`, `server/src/db` |
+| Tests | Vitest, Supertest, Playwright, k6 | `server/src/tests`, `client/src/**/*.test.js`, `tests/` |
 
-All API endpoints must validate inputs and return consistent JSON responses.
+JavaScript ES modules everywhere, no TypeScript. The repository is an npm workspace with two
+packages, `client` and `server`.
 
-### 5. Database Design
+## 2. Server structure
 
-#### Users
-- id: Primary key
-- name: User's name
-- email: Unique email
-- passwordHash: Hashed password
-- role: analyst or admin
-- createdAt
-- updatedAt
+| Folder | Content |
+|---|---|
+| `routes/auth.js` | register, login, logout, current user (rate limited) |
+| `routes/datasets.js` | read side: list, records, filters, aggregations, values, worker data, CSV export, enrichment |
+| `routes/datasetAdmin.js` | write side (administrator): create, load records, change state, delete; plus `GET /:id` |
+| `routes/analyses.js` | saved analyses (private to their creator) |
+| `routes/admin.js` | administrator check endpoint |
+| `services/datasetLifecycle.js` | lifecycle rules (allowed transitions) and the per-dataset write lock |
+| `services/csv.js` | CSV line writer that neutralises spreadsheet formulas |
+| `services/enrichmentService.js` | simulated external service (see section 7) |
+| `middleware/auth.js`, `rateLimit.js` | `requireAuth`, `requireRole`, login/register limiters |
+| `db/indexes.js`, `constraints.js`, `optimization.js` | DBP indexes, migration, query-plan helpers |
+| `seeders/` | `seed.js` (100,000 records), `e2e.js` and `e2eData.js` (small deterministic data for E2E) |
 
-#### Datasets
-- id: Primary key
-- name: Dataset name
-- description
-- createdBy: Foreign key referencing Users
-- createdAt
-- updatedAt
+Request pipeline in `app.js`: helmet → CORS → JSON body (1 MB) → request log → session →
+routers → 404 → central error handler (generic message for 5xx, details only in the log).
 
-#### DataRecords
-- id: Primary key
-- datasetId: Foreign key referencing Datasets
-- timestamp
-- category
-- value
-- region
-- createdAt
-- updatedAt
+## 3. Client structure
 
-#### SavedAnalyses
-- id: Primary key
-- userId: Foreign key referencing Users
-- datasetId: Foreign key referencing Datasets
-- name
-- configuration
-- results
-- createdAt
-- updatedAt
+| Folder | Content |
+|---|---|
+| `pages/` | Login, Datasets, Dataset explorer, Saved analyses, Benchmark (WRK) |
+| `components/` | layout, route guard, pagination, aggregation panel, save form, administrator controls |
+| `features/analysis/` | WRK: shared analysis core, runners (main thread / worker), responsiveness measurement |
+| `workers/` | `analysisWorker.js` (WRK), `dataWorker.js` |
+| `api/` | thin `fetch` wrapper and one module per resource |
+| `features/auth/AuthContext.jsx` | current user, login, logout |
 
-#### Sessions
-- Session records managed through connect-session-sequelize.
+The explorer keeps its whole state (page, sort, filters, grouping, metric, view) in the URL, so a view
+can be reloaded, shared and saved as an analysis.
 
-### 6. Database Relationships
+## 4. Roles and authorization
 
-- One User can create many Datasets.
-- One Dataset can contain many DataRecords.
-- One User can save many SavedAnalyses.
-- One Dataset can be referenced by many SavedAnalyses.
+| Action | Analyst | Administrator |
+|---|---|---|
+| Register, log in, log out | yes | yes |
+| Read datasets, records, aggregations, export CSV | yes | yes |
+| Create, load, change state of, delete datasets | no (403) | yes |
+| Save, edit, delete own analyses | yes | yes |
+| Read another user's analyses | no (404) | list `scope=all`, read, delete; cannot edit |
 
-Foreign keys and database constraints enforce referential integrity.
+Rules are enforced on the server for every request (`requireAuth`, `requireRole('admin')`,
+ownership checks); hiding a button is never the only protection. Details: `docs/security.md`.
 
-### 7. Authentication and Authorization
+## 5. Dataset lifecycle (business workflow)
 
-- Passwords are hashed using bcrypt.
-- Authentication uses server-side sessions.
-- Sessions are stored in SQLite.
-- Protected routes require authentication.
-- Administrator-only operations require the admin role.
-- The backend is responsible for enforcing permissions.
+```
+pending ──▶ processing ──▶ ready (final)
+   ▲            │
+   │            └──────▶ failed
+   └───── retry ────────────┘
+```
 
-### 8. WRK — Browser Worker Computation
+- Records can be added only while a dataset is `pending`.
+- A dataset needs at least one record to leave `pending` or to become `ready`.
+- `recordCount` is recalculated from the real rows by the same SQL statement that changes the state.
+- A `processing` dataset cannot be deleted.
+- A transition is one conditional `UPDATE ... WHERE status = <expected>`, so two concurrent requests
+  cannot both apply it; the loser receives 409. Writes to one dataset are also serialised inside the process
+  (`withDatasetLock`).
+- The rules live in `services/datasetLifecycle.js` and are tested in `datasetLifecycle.test.js` and E2E.
 
-The platform will compare two approaches:
+## 6. Architectural packages
 
-1. Main-thread computation.
-2. Web Worker computation.
+### WRK: browser worker computation
+The heavy analysis (statistics, percentiles, histogram, seeded bootstrap confidence interval over up to
+100,000 values) is one pure function that runs either on the main thread or in a Web Worker. The values
+come from the server as a binary `Float64Array` (`GET /api/datasets/:id/values`, 800 KB for 100,000 rows) and
+are transferred to the worker without copying. The Benchmark page measures time and UI responsiveness for
+both modes and checks that the results are identical. Decision: `docs/adr/ADR-001-wrk-web-worker.md`;
+results: `docs/wrk-benchmark-results.md`; package page: `docs/packages/WRK.md`.
 
-Both approaches will execute the same statistical operation on equivalent data.
+### DBP: data-intensive query optimisation
+The database holds 100,000 seeded records. Five covering composite indexes serve the explorer's access
+patterns, the API sorts by `<column>, id` so the index order is the final order, and pagination is offered
+as offset (`page=N`) and keyset (`after=<cursor>`). Aggregations run in SQL and the browser never receives
+more than one page. Decision: `docs/adr/ADR-002-dbp-query-optimization.md`; results:
+`docs/dbp-optimization-results.md`; package page: `docs/packages/DBP.md`.
 
-Measurements:
-- Execution time.
-- UI responsiveness.
-- Result equivalence.
+## 7. External integration (simulator)
 
-The Web Worker will perform computation independently of the browser's main UI thread.
+`GET /api/datasets/:id/records/:recordId/enrichment?scenario=success|failure|timeout` calls a local
+simulator of an external enrichment service (150 ms delay; adds a market segment and regional demand).
+`failure` answers as a service outage and `timeout` as a timeout, so error handling is repeatable and free.
+Code: `services/enrichmentService.js`; tests: `enrichment.test.js`, `enrichmentService.test.js`.
 
-### 9. DBP — Data-Intensive Query Optimization
+## 8. Cross-cutting decisions
 
-The platform will evaluate database performance using a seeded dataset containing at least 100,000 records.
+| Topic | Decision |
+|---|---|
+| Authentication | server-side session in SQLite (`ida.sid`, HttpOnly, SameSite=Lax, Secure in production, 24 h), bcrypt hashes |
+| Validation | zod on every body; query parameters checked against fixed lists |
+| Errors | JSON `{ error, message }` (validation errors add `details`); generic message for 5xx |
+| Datasets | a shared catalogue: every logged-in user can read every dataset; only analyses are private |
+| CSRF | no token; relies on SameSite=Lax, JSON-only API and single-origin CORS (see `docs/security.md`) |
+| SQLite | one file and one connection: simple and reproducible, but writes and reads are serialised (see `docs/capacity.md`) |
+| Not chosen | TypeScript, GraphQL, a separate database server, microservices: not needed for this scope |
 
-The evaluation will include:
-- Baseline query execution time.
-- SQLite EXPLAIN QUERY PLAN.
-- Appropriate database indexes.
-- Optimized query execution time.
-- Correct server-side pagination.
-- Comparison of before-and-after results.
+## 9. Running the system
 
-Indexes will be selected based on actual query patterns.
+Development: Vite on port 5173 proxies `/api` to Express on port 3000. Production: `npm run build` creates
+static client assets and `npm start` runs the API with `NODE_ENV=production` and a mandatory `SESSION_SECRET`.
+The SQLite file is `server/data/database.sqlite`. See `README.md` for commands.
 
-### 10. Error Handling and Validation
+## 10. Known limits
 
-- Validate incoming requests using Zod.
-- Return appropriate HTTP status codes.
-- Use centralized Express error handling.
-- Avoid exposing internal errors or sensitive information.
-- Display useful error messages in the frontend.
-
-### 11. Deployment Architecture
-
-Development:
-- React and Vite run on port 5173.
-- Express runs on port 3000.
-- SQLite stores persistent relational data.
-
-Production:
-- Build the React frontend into static assets.
-- Run the Express backend as a Node.js service.
-- Store the SQLite database in persistent storage.
-- Configure environment variables and secure session settings.
-
-### 12. Architectural Decisions
-
-The initial architecture uses:
-
-- JavaScript ES modules instead of TypeScript.
-- SQLite instead of a separate database server.
-- Sequelize instead of writing all SQL manually.
-- REST instead of GraphQL.
-- Web Workers instead of executing heavy browser computations on the main thread.
-
-These decisions reduce setup complexity while supporting the project's functional and performance requirements.
+- One Node.js process and one SQLite connection limit throughput to about 40 sustained requests per second
+  of the measured workload (`docs/capacity.md`).
+- The Express API does not serve the built client; a reverse proxy or static host is needed in production.
+- No user-management screens: administrators exist only through the seeder.
