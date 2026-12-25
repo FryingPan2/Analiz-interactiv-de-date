@@ -114,7 +114,7 @@ more than one page. Decision: `docs/adr/ADR-002-dbp-query-optimization.md`; resu
 
 `GET /api/datasets/:id/records/:recordId/enrichment?scenario=success|failure|timeout` calls a local
 simulator of an external enrichment service (150 ms delay; adds a market segment and regional demand).
-`failure` answers as a service outage and `timeout` as a timeout, so error handling is repeatable and free.
+`success` answers 200, `failure` answers 503 (service unavailable) and `timeout` answers 504, so error handling is repeatable and free. An unknown scenario answers 400.
 Code: `services/enrichmentService.js`; tests: `enrichment.test.js`, `enrichmentService.test.js`.
 
 ## 8. Cross-cutting decisions

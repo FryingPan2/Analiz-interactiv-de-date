@@ -41,7 +41,7 @@ Conflict codes: `INVALID_TRANSITION` (adds `allowedTransitions`), `DATASET_EMPTY
 | GET | /datasets/:id/values | binary `Float64Array` of values (WRK), optional `category`, `region` |
 | GET | /datasets/:id/worker-data | every record as `{ id, value }` in JSON; used by the first WRK benchmark (`WorkerBenchmark.jsx`), the binary `/values` endpoint is the lighter alternative |
 | GET | /datasets/:id/export.csv | filtered records as CSV, streamed in batches |
-| GET | /datasets/:id/records/:recordId/enrichment | simulated external service, `scenario=success\|failure\|timeout` |
+| GET | /datasets/:id/records/:recordId/enrichment | simulated external service, `scenario=success\|failure\|timeout` answering 200, 503 and 504; other values 400 |
 
 Records query: `page` (default 1) or `after` (keyset cursor; not both), `limit` (1-100, default 50),
 `sortBy` (`timestamp`, `category`, `region`, `value`), `sortOrder` (`ASC`, `DESC`), `category`, `region`.
