@@ -54,63 +54,7 @@ router.get('/', requireAuth, async (req, res, next) => {
   }
 });
 
-//-import { DataRecord } from '../models/index.js';
-
-
-// router.get('/:datasetId/records', requireAuth, async (req, res, next) => {
-//   try {
-//     const datasetId = Number(req.params.datasetId);
-
-//     if (!Number.isSafeInteger(datasetId) || datasetId <= 0) {
-//       return res.status(400).json({
-//         error: 'Validation Error',
-//         message: 'Dataset ID must be a positive integer.',
-//       });
-//     }
-
-//     const { category, region } = req.query;
-
-//     const where = {
-//       datasetId,
-//     };
-
-//     if (category) {
-//       where.category = category;
-//     }
-
-//     if (region) {
-//       where.region = region;
-//     }
-
-//     const records = await DataRecord.findAll({
-//       where,
-//       attributes: [
-//         'id',
-//         'datasetId',
-//         'timestamp',
-//         'category',
-//         'region',
-//         'value',
-//       ],
-//       order: [['timestamp', 'DESC']],
-//     });
-
-//     return res.status(200).json({
-//       count: records.length,
-//       filters: {
-//         category: category || null,
-//         region: region || null,
-//       },
-//       records,
-//     });
-//   } catch (error) {
-//     next(error);
-//   }
-// });
-
-
-
- // Get the data required for the Web Worker benchmark.
+// Get the data required for the Web Worker benchmark.
 router.get('/:datasetId/worker-data', requireAuth, async (req, res, next) => {
   try {
     const datasetId = Number(req.params.datasetId);
@@ -149,8 +93,6 @@ router.get('/:datasetId/worker-data', requireAuth, async (req, res, next) => {
     next(error);
   }
 });
-
-
 
 // Records are sorted by the requested column and then by id in the SAME
 // direction. That makes the order total (no record can be skipped or repeated
@@ -742,6 +684,5 @@ router.get(
     }
   }
 );
-
 
 export default router;

@@ -84,11 +84,6 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-
-// TEMPORARY: Test internal server error handling.
-
-
-
 // Return a consistent response for unknown routes.
 app.use((req, res) => {
   res.status(404).json({
@@ -97,26 +92,7 @@ app.use((req, res) => {
   });
 });
 
-
-// app.use((err, req, res, next) => {
-//   if (res.headersSent) {
-//     return next(err);
-//   }
-
-//   const status = err.status || err.statusCode || 500;
-
-//   res.status(status).json({
-//     error: status >= 500 ? 'Internal Server Error' : 'Request Error',
-//     message:
-//       status >= 500
-//         ? 'An unexpected server error occurred'
-//         : err.message,
-//   });
-// });
-
-
 // Central error handler.
-
 app.use((err, req, res, next) => {
   if (res.headersSent) {
     return next(err);

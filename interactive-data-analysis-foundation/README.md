@@ -68,6 +68,7 @@ Open http://localhost:5173.
 | [docs/workload-design.md](docs/workload-design.md), [docs/load-test-output.md](docs/load-test-output.md), [docs/capacity.md](docs/capacity.md) | load model, results, capacity estimate |
 | [docs/wrk-benchmark-results.md](docs/wrk-benchmark-results.md), [docs/dbp-optimization-results.md](docs/dbp-optimization-results.md) | package measurements |
 | [docs/ai-usage.md](docs/ai-usage.md) | AI tools and engineering cases |
+| [docs/demo.md](docs/demo.md) | demonstration script, final checklist, expected questions |
 
 ## Security notes
 
